@@ -73,7 +73,7 @@ class DBVersionSerializer(serializers.ModelSerializer):
         """Meta configuration."""
 
         model = models.DBVersion
-        fields = ["version", "description", "populated_at", "commit"]
+        fields = ["version", "description", "created", "commit"]
 
 
 class DatasetVersionToolSerializer(serializers.ModelSerializer):
@@ -86,18 +86,46 @@ class DatasetVersionToolSerializer(serializers.ModelSerializer):
         fields = ["name", "version"]
 
 
+class ToolSerializer(serializers.ModelSerializer):
+    """Serializer for a tool catalog entry."""
+
+    pipeline = serializers.SlugRelatedField(
+        slug_field="tool", read_only=True, help_text="Pipeline the tool was run under."
+    )
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.Tool
+        fields = ["id", "tool", "version", "url", "publication_ids", "description", "notes", "pipeline"]
+
+
+class AnalysisSerializer(serializers.ModelSerializer):
+    """Serializer for an analysis run."""
+
+    db_version = DBVersionSerializer(allow_null=True, help_text="Database version the analysis ran against.")
+    tools = ToolSerializer(many=True, read_only=True, help_text="Tools that produced the analysis.")
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.Analysis
+        fields = ["id", "category", "description", "notes", "metadata", "db_version", "tools", "created"]
+
+
 class DatasetVersionSerializer(serializers.ModelSerializer):
     """Serializer for a dataset version (ingestion history/provenance)."""
 
     dataset = serializers.CharField(source="dataset.slug", help_text="Dataset slug.")
     db_version = DBVersionSerializer(allow_null=True, help_text="Database version that populated the data.")
     tools = DatasetVersionToolSerializer(many=True, read_only=True, help_text="Tools that produced the data.")
+    analyses = AnalysisSerializer(many=True, read_only=True, help_text="Analyses run on this dataset version.")
 
     class Meta:
         """Meta configuration."""
 
         model = models.DatasetVersion
-        fields = ["id", "dataset", "db_version", "description", "tools", "metadata", "created"]
+        fields = ["id", "dataset", "db_version", "description", "tools", "analyses", "metadata", "created"]
 
 
 class DatasetSerializer(serializers.ModelSerializer):
