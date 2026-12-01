@@ -163,4 +163,16 @@ class Migration(migrations.Migration):
                 fields=("tool", "version"), name="unique_tool_name_version"
             ),
         ),
+        migrations.AddField(
+            model_name="datasetversion",
+            name="version",
+            field=models.CharField(
+                blank=True,
+                default=None,
+                help_text="Dataset version, e.g. 2.2.",
+                max_length=50,
+                null=True,
+            ),
+        ),
+        migrations.DeleteModel(name="DatasetVersionTool"),
     ]

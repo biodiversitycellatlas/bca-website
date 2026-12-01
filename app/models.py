@@ -367,7 +367,7 @@ class Dataset(AutoSlugMixin, ImageSourceMixin, HtmlLinkMixin):
         return self.release in ("private", "beta")
 
     @property
-    def version(self):
+    def current_version(self):
         """Return the most recent dataset version."""
         return self.versions.first()
 
@@ -432,6 +432,9 @@ class DatasetVersion(models.Model):
     """Dataset version history."""
 
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="versions")
+    version = models.CharField(
+        max_length=50, blank=True, null=True, default=None, help_text="Dataset version, e.g. 2.2."
+    )
     db_version = models.ForeignKey(
         "DBVersion", on_delete=models.SET_NULL, null=True, help_text="Associated version of the database."
     )
@@ -448,23 +451,6 @@ class DatasetVersion(models.Model):
     def __str__(self):
         """String representation."""
         return f"{self.dataset.slug} - version {self.created:%Y-%m-%d}"
-
-
-class DatasetVersionTool(models.Model):
-    """Tool that contributed to a dataset version (an ingestion uses a pipeline of tools)."""
-
-    dataset_version = models.ForeignKey(DatasetVersion, on_delete=models.CASCADE, related_name="tools")
-    name = models.CharField(max_length=255, help_text="Tool name.")
-    version = models.CharField(max_length=50, blank=True, help_text="Version of the tool.")
-
-    class Meta:
-        """Meta options."""
-
-        unique_together = ["dataset_version", "name"]
-
-    def __str__(self):
-        """String representation."""
-        return f"{self.name} {self.version}".strip()
 
 
 class Tool(models.Model):

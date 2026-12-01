@@ -76,16 +76,6 @@ class DBVersionSerializer(serializers.ModelSerializer):
         fields = ["version", "description", "created", "commit"]
 
 
-class DatasetVersionToolSerializer(serializers.ModelSerializer):
-    """Serializer for a tool that contributed to a dataset version."""
-
-    class Meta:
-        """Meta configuration."""
-
-        model = models.DatasetVersionTool
-        fields = ["name", "version"]
-
-
 class ToolSerializer(serializers.ModelSerializer):
     """Serializer for a tool catalog entry."""
 
@@ -118,14 +108,13 @@ class DatasetVersionSerializer(serializers.ModelSerializer):
 
     dataset = serializers.CharField(source="dataset.slug", help_text="Dataset slug.")
     db_version = DBVersionSerializer(allow_null=True, help_text="Database version that populated the data.")
-    tools = DatasetVersionToolSerializer(many=True, read_only=True, help_text="Tools that produced the data.")
     analyses = AnalysisSerializer(many=True, read_only=True, help_text="Analyses run on this dataset version.")
 
     class Meta:
         """Meta configuration."""
 
         model = models.DatasetVersion
-        fields = ["id", "dataset", "db_version", "description", "tools", "analyses", "metadata", "created"]
+        fields = ["id", "dataset", "version", "db_version", "description", "analyses", "metadata", "created"]
 
 
 class DatasetSerializer(serializers.ModelSerializer):
@@ -142,7 +131,9 @@ class DatasetSerializer(serializers.ModelSerializer):
     species_meta = MetaSerializer(source="species.meta_set", many=True, help_text="Species metadata.")
     species_html = serializers.CharField(source="species.get_html_link")
     slug = serializers.CharField(help_text="Dataset slug.")
-    version = DatasetVersionSerializer(read_only=True, allow_null=True, help_text="Dataset version.")
+    version = DatasetVersionSerializer(
+        source="current_version", read_only=True, allow_null=True, help_text="Dataset version."
+    )
 
     class Meta:
         """Meta configuration."""
