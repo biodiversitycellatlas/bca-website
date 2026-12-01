@@ -5,11 +5,9 @@ description: Policy for database versioning and tool provenance.
 
 # Database Versioning & Provenance
 
-This policy defines how the BCA database versions its data — the
-**database**, the **datasets**, and the **analyses** derived from them — so
-that every change is traceable to the exact database snapshot, dataset
-version(s), and tools that produced it. It applies to all ingestion, release,
-and analysis work on the platform.
+This policy defines how the BCA database versions its data, so that every
+change is traceable to the exact database snapshot, dataset versions, and
+tools that produced it.
 
 ## Principles
 
