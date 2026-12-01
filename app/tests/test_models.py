@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta
 
 import pytest
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
 from app.models import (
+    Analysis,
     DatasetVersion,
     DBVersion,
     Domain,
@@ -15,6 +16,7 @@ from app.models import (
     Publication,
     Source,
     Species,
+    Tool,
 )
 
 
@@ -86,16 +88,16 @@ class TestDatasetModel(TestCase):
         assert not deprecated.is_private
         assert not deprecated.is_beta
 
-    def test_version(self):
-        assert self.baby.version is None
+    def test_current_version(self):
+        assert self.baby.current_version is None
 
         first = self.baby.versions.create(description="first")
-        assert self.baby.version == first
+        assert self.baby.current_version == first
 
         # Make the first version older so ordering is deterministic
         DatasetVersion.objects.filter(pk=first.pk).update(created=timezone.now() - timedelta(days=1))
         second = self.baby.versions.create(description="second")
-        assert self.baby.version == second
+        assert self.baby.current_version == second
 
     def test_get_label(self):
         assert self.baby.get_label() == "Homo sapiens (baby)"
@@ -134,24 +136,92 @@ class TestDatasetModel(TestCase):
         assert str(self.baby) == "Homo sapiens (baby)"
 
     def test_dataset_version_string_representation(self):
-        db_version = DBVersion.objects.create(version="2026.11.25", description="test")
+        db_version = DBVersion.objects.create(version="v26.11.25", description="test")
         version = self.baby.versions.create(db_version=db_version, description="first")
         assert str(version) == f"{self.baby.slug} - version {version.created:%Y-%m-%d}"
 
-    def test_dataset_version_tool_string_representation(self):
+    def test_dataset_version_label(self):
+        version = self.baby.versions.create(version="2.2", description="second release")
+        assert version.version == "2.2"
+
+    def test_dataset_version_label_defaults_to_none(self):
         version = self.baby.versions.create(description="first")
-        with_version = version.tools.create(name="bca_preprocessing", version="0.2.0")
-        without_version = version.tools.create(name="bca-utils")
+        assert version.version is None
 
-        assert str(with_version) == "bca_preprocessing 0.2.0"
-        assert str(without_version) == "bca-utils"
 
-    def test_dataset_version_tool_name_is_unique_per_version(self):
-        version = self.baby.versions.create(description="first")
-        version.tools.create(name="bca_preprocessing", version="0.2.0")
+class TestToolModel(TestCase):
+    """Test Tool model."""
 
+    def test_string_representation_with_version(self):
+        tool = Tool.objects.create(tool="orthofinder", version="2.5.0")
+        assert str(tool) == "orthofinder 2.5.0"
+
+    def test_string_representation_without_version(self):
+        tool = Tool.objects.create(tool="bca-utils")
+        assert str(tool) == "bca-utils"
+
+    def test_name_version_is_unique(self):
+        Tool.objects.create(tool="orthofinder", version="2.5.0")
+
+        # Same name + version is rejected (savepoint keeps the outer transaction usable)
         with pytest.raises(IntegrityError):
-            version.tools.create(name="bca_preprocessing", version="0.3.0")
+            with transaction.atomic():
+                Tool.objects.create(tool="orthofinder", version="2.5.0")
+
+        # Same name, different version is allowed
+        assert Tool.objects.create(tool="orthofinder", version="2.6.0")
+
+    def test_pipeline_groups_tools(self):
+        pipeline = Tool.objects.create(tool="cross_species_pipeline")
+        bonsai = Tool.objects.create(tool="bonsai", version="1.0.0", pipeline=pipeline)
+        hmm = Tool.objects.create(tool="hmm", version="3.2.1", pipeline=pipeline)
+
+        assert bonsai.pipeline == pipeline
+        assert hmm.pipeline == pipeline
+        assert set(pipeline.tools.all()) == {bonsai, hmm}
+
+
+class TestAnalysisModel(TestCase):
+    """Test Analysis model."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.human = Species.objects.create(scientific_name="Homo sapiens")
+        cls.dataset = cls.human.datasets.create(name="baby")
+        cls.db_version = DBVersion.objects.create(version="v26.11.25", description="test")
+        cls.version = cls.dataset.versions.create(db_version=cls.db_version, description="first")
+
+    def test_metadata_defaults_to_empty_dict(self):
+        analysis = Analysis.objects.create(category="orthology")
+        assert analysis.metadata == {}
+
+    def test_category_display(self):
+        analysis = Analysis.objects.create(category="orthology")
+        assert analysis.get_category_display() == "Orthology"
+
+    def test_label_without_dataset_versions(self):
+        analysis = Analysis.objects.create(category="orthology")
+        assert analysis.get_label() == "Orthology"
+        assert str(analysis) == "Orthology"
+
+    def test_label_for_unsaved_instance(self):
+        # Without a pk, the label falls back to the category display
+        assert Analysis(category="phylogeny").get_label() == "Phylogeny"
+
+    def test_label_includes_dataset_versions(self):
+        analysis = Analysis.objects.create(category="orthology")
+        analysis.dataset_versions.add(self.version)
+        expected = f"Orthology: {self.dataset.slug} - version {self.version.created:%Y-%m-%d}"
+        assert analysis.get_label() == expected
+
+    def test_reverse_analyses_on_dataset_version(self):
+        analysis = Analysis.objects.create(category="orthology", db_version=self.db_version)
+        analysis.dataset_versions.add(self.version)
+        analysis.tools.add(Tool.objects.create(tool="orthofinder", version="2.5.0"))
+
+        assert analysis in self.version.analyses.all()
+        assert analysis.db_version == self.db_version
+        assert analysis.tools.count() == 1
 
 
 class TestHtmlLinkMixin(TestCase):
