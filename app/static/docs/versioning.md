@@ -105,19 +105,19 @@ at which the database was in a working state.
 ```mermaid
 erDiagram
     DBVersion {
-        version string "e.g. v26.11.25"
+        version string
         description text
-        commit string "git commit"
+        commit string
         created datetime
     }
     Dataset {
         species Species
         name string
         description text
-        release string "private | beta | public | deprecated"
+        release string
     }
     DatasetVersion {
-        version string "e.g. 2.2"
+        version string
         description text
         metadata json
         db_version DBVersion
@@ -125,15 +125,15 @@ erDiagram
     Analysis {
         category string
         description text
-        metadata json "parameters"
-        dataset_versions DatasetVersion "many-to-many"
+        metadata json
+        dataset_versions DatasetVersion
         db_version DBVersion
     }
     Tool {
-        tool string "name"
+        tool string
         version string
         url url
-        pipeline Tool "optional parent tool"
+        pipeline Tool
     }
 
     DBVersion ||--o{ DatasetVersion : "releases"
