@@ -1,9 +1,8 @@
 ---
 title: Database Versioning & Provenance
+linkTitle: Database Versioning
 description: Policy for database versioning and tool provenance.
 ---
-
-# Database Versioning & Provenance
 
 This policy establishes a framework for maintaining and expanding the
 BCA database, ensuring that datasets remain accessible, reproducible,
@@ -23,7 +22,7 @@ The database should accommodate:
 ## Principles
 
 - **All data changes are recorded and versioned.** Version records capture
-  *how* a result was produced: inputs, tools, parameters, and database
+  _how_ a result was produced: inputs, tools, parameters, and database
   snapshot. Only the most recent output artefact persists in the database.
 - **One analysis means one reproducible run, script or pipeline.**
   Every analysis pins a specific database snapshot, dataset versions, tools,
@@ -79,18 +78,18 @@ analyses, which can be updated independently of the datasets.
 
 Releases are currently created manually: after a set of changes lands in the
 database, a maintainer adds a new `DBVersion` entry with its description and
-the git commit at which the database was in a working state. This makes it
+the Git commit at which the database was in a working state. This makes it
 possible to link versions between the database and the data portal for
 archiving.
 
 ### Data models
 
-| Model | Role | Description |
-| ----- | ---- | ----------- |
-| `DBVersion` | Release (e.g. `v26.11.25`) | Global change snapshot that contains a `description` of changes and an associated git commit where the database version was in a working state. |
-| `DatasetVersion` | Per-ingestion snapshot (e.g. `2.2`) | Linked to a `DBVersion`. A new version per dataset ingestion. |
-| `Analysis` | One run of a command, script or pipeline | Records the `category` (e.g. orthology, phylogeny, metacell similarity), pins snapshot, dataset versions, tools, and parameters at run time. New analysis should be new entries. |
-| `Tool` | Versioned tool, script or pipeline | Referenced by analyses by name and version (a new version is a new entry); a workflow's tools can group under a single tool (pipeline). |
+| Model            | Role                                     | Description                                                                                                                                                                     |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DBVersion`      | Release (e.g. `v26.11.25`)               | Global change snapshot that contains a `description` of changes and an associated Git commit where the database version was in a working state.                                 |
+| `DatasetVersion` | Per-ingestion snapshot (e.g. `2.2`)      | Linked to a `DBVersion`. A new version per dataset ingestion.                                                                                                                   |
+| `Analysis`       | One run of a command, script or pipeline | Records the `category` (e.g. orthology, phylogeny, metacell similarity), pins snapshot, dataset versions, tools, and parameters at runtime. New analysis should be new entries. |
+| `Tool`           | Versioned tool, script or pipeline       | Referenced by analyses by name and version (a new version is a new entry); a workflow's tools can group under a single tool (pipeline).                                         |
 
 ```mermaid
 erDiagram
@@ -138,11 +137,11 @@ erDiagram
 A release can therefore contain datasets processed using different
 pipeline versions and reference resources:
 
-| **Dataset** | **Dataset version** | **Release stage** | **Database version** |
-| ----------- | ------------------- | ----------------- | -------------------- |
-| *Nematostella vectensis* | 2.0 | Public | v26.11.23 |
-| *Hydra vulgaris* | 1.3 | Deprecated | v26.11.23 |
-| *Mnemiopsis leidyi* | 0.1 | Beta | v26.11.23 |
+| **Dataset**              | **Dataset version** | **Release stage** | **Database version** |
+| ------------------------ | ------------------- | ----------------- | -------------------- |
+| _Nematostella vectensis_ | 2.0                 | Public            | v26.11.23            |
+| _Hydra vulgaris_         | 1.3                 | Deprecated        | v26.11.23            |
+| _Mnemiopsis leidyi_      | 0.1                 | Beta              | v26.11.23            |
 
 This avoids reprocessing all datasets whenever a new pipeline version
 becomes available.
@@ -150,14 +149,14 @@ becomes available.
 Each analysis run is one entry, associated with the exact dataset
 versions it was computed from:
 
-| **Analysis (run)** | **Date** | **Dataset version(s)** | **Database version** |
-| ------------------ | -------- | ---------------------- | -------------------- |
-| cross-species analysis (SAMAP) | 2026-10-06 | *N. vectensis* 2.0 + *H. vulgaris* 1.3 + *M. leidyi* 0.1 | v26.10.06 |
-| metacell | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
-| gene modules | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
-| cell type hierarchy | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
-| gene modules | 2027-03-10 | *N. vectensis* 2.2 | v27.03.10 |
-| cross-species analysis (SAMAP) | 2027-05-10 | *N. vectensis* 2.2 + *M. leidyi* 0.1 | v27.05.10 |
+| **Analysis (run)**             | **Date**   | **Dataset version(s)**                                   | **Database version** |
+| ------------------------------ | ---------- | -------------------------------------------------------- | -------------------- |
+| cross-species analysis (SAMAP) | 2026-10-06 | _N. vectensis_ 2.0 + _H. vulgaris_ 1.3 + _M. leidyi_ 0.1 | v26.10.06            |
+| metacell                       | 2026-12-15 | _N. vectensis_ 2.1                                       | v26.12.15            |
+| gene modules                   | 2026-12-15 | _N. vectensis_ 2.1                                       | v26.12.15            |
+| cell type hierarchy            | 2026-12-15 | _N. vectensis_ 2.1                                       | v26.12.15            |
+| gene modules                   | 2027-03-10 | _N. vectensis_ 2.2                                       | v27.03.10            |
+| cross-species analysis (SAMAP) | 2027-05-10 | _N. vectensis_ 2.2 + _M. leidyi_ 0.1                     | v27.05.10            |
 
 In this example, gene modules have been recalculated, adding new entries
 associated with the new dataset version 2.2. The cross-species analysis was
@@ -198,6 +197,7 @@ gantt
 ### Workflow
 
 A proposed maintenance workflow is:
+
 1. **Data acquisition:** Identify new datasets or updates to existing
    datasets.
 2. **Metadata registration:** Register dataset identifiers, source

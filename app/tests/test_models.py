@@ -153,23 +153,22 @@ class TestToolModel(TestCase):
     """Test Tool model."""
 
     def test_string_representation_with_version(self):
-        tool = Tool.objects.create(tool="orthofinder", version="2.5.0")
-        assert str(tool) == "orthofinder 2.5.0"
+        tool = Tool.objects.create(tool="broccoli", version="2.5.0")
+        assert str(tool) == "broccoli 2.5.0"
 
     def test_string_representation_without_version(self):
         tool = Tool.objects.create(tool="bca-utils")
         assert str(tool) == "bca-utils"
 
     def test_name_version_is_unique(self):
-        Tool.objects.create(tool="orthofinder", version="2.5.0")
+        Tool.objects.create(tool="broccoli", version="2.5.0")
 
         # Same name + version is rejected (savepoint keeps the outer transaction usable)
-        with pytest.raises(IntegrityError):
-            with transaction.atomic():
-                Tool.objects.create(tool="orthofinder", version="2.5.0")
+        with pytest.raises(IntegrityError), transaction.atomic():
+            Tool.objects.create(tool="broccoli", version="2.5.0")
 
         # Same name, different version is allowed
-        assert Tool.objects.create(tool="orthofinder", version="2.6.0")
+        assert Tool.objects.create(tool="broccoli", version="2.6.0")
 
     def test_pipeline_groups_tools(self):
         pipeline = Tool.objects.create(tool="cross_species_pipeline")
@@ -217,7 +216,7 @@ class TestAnalysisModel(TestCase):
     def test_reverse_analyses_on_dataset_version(self):
         analysis = Analysis.objects.create(category="orthology", db_version=self.db_version)
         analysis.dataset_versions.add(self.version)
-        analysis.tools.add(Tool.objects.create(tool="orthofinder", version="2.5.0"))
+        analysis.tools.add(Tool.objects.create(tool="broccoli", version="2.5.0"))
 
         assert analysis in self.version.analyses.all()
         assert analysis.db_version == self.db_version

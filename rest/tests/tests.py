@@ -192,7 +192,7 @@ class DatasetTests(APITestCase):
         dataset.save()
 
         db_version = DBVersion.objects.create(version="v26.11.25", description="Test database")
-        version = dataset.versions.create(db_version=db_version, description="Initial data", metadata={"cells": 1000})
+        dataset.versions.create(db_version=db_version, description="Initial data", metadata={"cells": 1000})
 
         response = self.client.get("/api/v1/datasets/mouse-dmouse/", format="json")
         dataset = dict(response.data)
@@ -225,7 +225,7 @@ class DatasetVersionTests(APITestCase):
 
     def test_retrieve(self):
         # An analysis run against this dataset version, produced by a tool
-        tool = Tool.objects.create(tool="orthofinder", version="2.5.0")
+        tool = Tool.objects.create(tool="broccoli", version="2.5.0")
         analysis = Analysis.objects.create(category="orthology", db_version=self.version.db_version)
         analysis.dataset_versions.add(self.version)
         analysis.tools.add(tool)
@@ -250,7 +250,7 @@ class DatasetVersionTests(APITestCase):
         assert serialized_analysis["db_version"]["version"] == "v26.11.25"
         assert len(serialized_analysis["tools"]) == 1
         serialized_tool = serialized_analysis["tools"][0]
-        assert serialized_tool["tool"] == "orthofinder"
+        assert serialized_tool["tool"] == "broccoli"
         assert serialized_tool["version"] == "2.5.0"
         assert serialized_tool["pipeline"] is None
 
