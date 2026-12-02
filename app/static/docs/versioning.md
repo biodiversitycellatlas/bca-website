@@ -102,6 +102,47 @@ at which the database was in a working state.
 | `Analysis` | One run of a command, script or pipeline | Records the `category` (e.g. orthology, phylogeny, metacell similarity), pins snapshot, dataset versions, tools, and parameters at run time. New analysis should be new entries. |
 | `Tool` | Versioned tool, script or pipeline | Referenced by analyses by name and version (a new version is a new entry); a workflow's tools can group under a single tool (pipeline). |
 
+```mermaid
+erDiagram
+    DBVersion {
+        version string "e.g. v26.11.25"
+        description text
+        commit string "git commit"
+        created datetime
+    }
+    Dataset {
+        species Species
+        name string
+        description text
+        release string "private | beta | public | deprecated"
+    }
+    DatasetVersion {
+        version string "e.g. 2.2"
+        description text
+        metadata json
+        db_version DBVersion
+    }
+    Analysis {
+        category string
+        description text
+        metadata json "parameters"
+        dataset_versions DatasetVersion "many-to-many"
+        db_version DBVersion
+    }
+    Tool {
+        tool string "name"
+        version string
+        url url
+        pipeline Tool "optional parent tool"
+    }
+
+    DBVersion ||--o{ DatasetVersion : "releases"
+    Dataset ||--o{ DatasetVersion : "has versions"
+    Analysis }o--o{ DatasetVersion : "computed from"
+    DBVersion ||--o{ Analysis : "records"
+    Tool ||--o{ Analysis : "used by"
+```
+
 ### Versioning example
 
 A release can therefore contain datasets processed using different
