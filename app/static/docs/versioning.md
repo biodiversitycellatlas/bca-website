@@ -22,10 +22,9 @@ The database should accommodate:
 
 ## Principles
 
-- **All data changes are recorded and versioned.**
-- Version records capture *how* a result was produced: inputs, tools,
-  parameters, and database snapshot. Only the most recent output artefact
-  persists in the database.
+- **All data changes are recorded and versioned.** Version records capture
+  *how* a result was produced: inputs, tools, parameters, and database
+  snapshot. Only the most recent output artefact persists in the database.
 - **One analysis means one reproducible run, script or pipeline.**
   Every analysis pins a specific database snapshot, dataset versions, tools,
   and parameter set.
@@ -37,6 +36,9 @@ The database should accommodate:
   obtain a snapshot of the website and its database at that point in time.
 - **Dataset versioning, processing provenance, and release versioning are
   independent but interconnected.**
+
+Where possible, processing environments should be containerised and
+workflows kept in version-controlled repositories for reproducibility.
 
 ## Dataset lifecycle
 
@@ -65,22 +67,6 @@ Dataset updates can include:
 
 For externally sourced datasets, record the source repository, accession
 identifiers, publication, download date, and any data-use restrictions.
-
-## Processing provenance
-
-Each processed dataset records:
-
-- The original raw data identifiers and source.
-- The processing pipeline and its version.
-- Software and relevant dependency versions.
-- Reference genome and annotation versions.
-- Processing parameters and configuration.
-- Processing date.
-- Quality-control metrics.
-- The output dataset version.
-
-Where possible, processing environments should be containerised and
-workflows kept in version-controlled repositories for reproducibility.
 
 ## Versioning
 
@@ -150,8 +136,8 @@ pipeline versions and reference resources:
 
 | **Dataset** | **Dataset version** | **Release stage** | **Database version** |
 | ----------- | ------------------- | ----------------- | -------------------- |
-| *Nematostella vectensis* | 2.0 | Public | v26.10.6 |
-| *Hydra vulgaris* | 1.3 | Deprecated | v26.10.6 |
+| *Nematostella vectensis* | 2.0 | Public | v26.11.23 |
+| *Hydra vulgaris* | 1.3 | Deprecated | v26.11.23 |
 | *Mnemiopsis leidyi* | 0.1 | Beta | v26.11.23 |
 
 This avoids reprocessing all datasets whenever a new pipeline version
@@ -162,16 +148,48 @@ versions it was computed from:
 
 | **Analysis (run)** | **Date** | **Dataset version(s)** | **Database version** |
 | ------------------ | -------- | ---------------------- | -------------------- |
-| cross-species analysis (SAMAP) | 2026-10-06 | *N. vectensis* 2.0 · *H. vulgaris* 1.0 · *M. leidyi* 1.0 | v26.10.06 |
+| cross-species analysis (SAMAP) | 2026-10-06 | *N. vectensis* 2.0 + *H. vulgaris* 1.3 + *M. leidyi* 0.1 | v26.10.06 |
 | metacell | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
 | gene modules | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
 | cell type hierarchy | 2026-12-15 | *N. vectensis* 2.1 | v26.12.15 |
 | gene modules | 2027-03-10 | *N. vectensis* 2.2 | v27.03.10 |
-| cross-species analysis (SAMAP) | 2027-03-10 | *N. vectensis* 2.2 · *H. vulgaris* 1.0 · *M. leidyi* 1.0 | v27.03.10 |
+| cross-species analysis (SAMAP) | 2027-05-10 | *N. vectensis* 2.2 + *M. leidyi* 0.1 | v27.05.10 |
 
 In this example, gene modules have been recalculated, adding new entries
 associated with the new dataset version 2.2. The cross-species analysis was
-then run on this new version.
+later run on this new version.
+
+```mermaid
+gantt
+    title Versioning example
+    dateFormat YYYY-MM-DD
+    axisFormat %Y-%m
+    todayMarker off
+
+    section Database
+    v26.10.06                 :crit, milestone, v1, 2026-10-06, 0d
+    v26.11.23                 :crit, milestone, v2, 2026-11-23, 0d
+    v26.12.15                 :crit, milestone, v3, 2026-12-15, 0d
+    v27.03.10                 :crit, milestone, v4, 2027-03-10, 0d
+    v27.05.10                 :crit, milestone, v5, 2027-05-10, 0d
+
+    section Datasets
+    N. vectensis 2.0          :done, d20, 2026-10-06, 2026-12-15
+
+    N. vectensis 2.1          :done, d21, 2026-12-15, 2027-03-10
+    metacell                  :milestone, m2, 2026-12-15, 0d
+    gene modules              :milestone, m3, 2026-12-15, 0d
+    cell type hierarchy       :milestone, m4, 2026-12-15, 0d
+
+    N. vectensis 2.2          :active, d22, 2027-03-10, 2027-05-10
+    gene modules              :milestone, m5, 2027-03-10, 0d
+
+    M. leidyi 0.1             :active, ml, 2026-10-06, 2027-05-10
+    SAMAP                     :milestone, m6, 2027-05-10, 0d
+
+    H. vulgaris 1.3           :done, hv, 2026-10-06, 2026-11-23
+    SAMAP                     :milestone, m1, 2026-10-06, 0d
+```
 
 ### Workflow
 
@@ -184,10 +202,10 @@ A proposed maintenance workflow is:
 4. **Quality control:** Evaluate processing results and consistency with
    atlas standards.
 5. **Provenance registration:** Record pipeline, software, reference, and
-   parameter versions.
-6. **Integration:** Add validated dataset versions to the database.
-7. **Release:** Publish a new release with an updated dataset manifest and
-   release documentation.
+   parameters.
+6. **Ingestion:** Add validated dataset versions to the database.
+7. **Release:** Publish a new database release in a public repository and
+   update the public website.
 
 ## Long-term vision
 
