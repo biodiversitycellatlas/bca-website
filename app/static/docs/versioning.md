@@ -70,14 +70,18 @@ identifiers, publication, download date, and any data-use restrictions.
 
 ## Versioning
 
-A release is a snapshot of the database at a point in time. The BCA
-database is maintained as a continuously evolving resource, and its
-architecture allows individual datasets and analyses to evolve
-independently. Each release carries a manifest listing the exact dataset
-versions it contains. Releases are currently created manually: after a set
-of changes lands in the database, a maintainer adds the matching
-`DBVersion` entry with its version label, description, and the git commit
-at which the database was in a working state.
+A release is a snapshot of the database listing the exact dataset versions
+it contains, as well as its past versions, each with a description of the
+changes. The BCA database is maintained as a continuously evolving resource,
+and its architecture allows individual datasets and analyses to evolve
+independently. This is especially important when registering cross-species
+analyses, which can be updated independently of the datasets.
+
+Releases are currently created manually: after a set of changes lands in the
+database, a maintainer adds a new `DBVersion` entry with its description and
+the git commit at which the database was in a working state. This makes it
+possible to link versions between the database and the data portal for
+archiving.
 
 ### Data models
 
