@@ -167,28 +167,28 @@ gantt
     todayMarker off
 
     section Database
-    v26.10.06                 :crit, milestone, v1, 2026-10-06, 0d
-    v26.11.23                 :crit, milestone, v2, 2026-11-23, 0d
-    v26.12.15                 :crit, milestone, v3, 2026-12-15, 0d
-    v27.03.10                 :crit, milestone, v4, 2027-03-10, 0d
-    v27.05.10                 :crit, milestone, v5, 2027-05-10, 0d
+    v26.10.06 - SAMAP with 3 species  :crit, milestone, v1, 2026-10-06, 0d
+    v26.11.23 - deprecate H. vulgaris :crit, milestone, v2, 2026-11-23, 0d
+    v26.12.15 - N. vectensis 2.1      :crit, milestone, v3, 2026-12-15, 0d
+    v27.03.10 - N. vectensis 2.2      :crit, milestone, v4, 2027-03-10, 0d
+    v27.05.10 - SAMAP with 2 species  :crit, milestone, v5, 2027-05-10, 0d
 
     section Datasets
-    N. vectensis 2.0          :done, d20, 2026-10-06, 2026-12-15
+    N. vectensis 2.0             :done, d20, 2026-10-06, 2026-12-15
 
-    N. vectensis 2.1          :done, d21, 2026-12-15, 2027-03-10
-    metacell                  :milestone, m2, 2026-12-15, 0d
-    gene modules              :milestone, m3, 2026-12-15, 0d
-    cell type hierarchy       :milestone, m4, 2026-12-15, 0d
+    N. vectensis 2.1             :done, d21, 2026-12-15, 2027-03-10
+    metacell                     :milestone, m2, 2026-12-15, 0d
+    gene modules                 :milestone, m3, 2026-12-15, 0d
+    cell type hierarchy          :milestone, m4, 2026-12-15, 0d
 
-    N. vectensis 2.2          :active, d22, 2027-03-10, 2027-05-10
-    gene modules              :milestone, m5, 2027-03-10, 0d
+    N. vectensis 2.2             :active, d22, 2027-03-10, 2027-05-10
+    gene modules                 :milestone, m5, 2027-03-10, 0d
 
-    M. leidyi 0.1             :active, ml, 2026-10-06, 2027-05-10
-    SAMAP                     :milestone, m6, 2027-05-10, 0d
+    M. leidyi 0.1                :active, ml, 2026-10-06, 2027-05-10
+    SAMAP Cross-species analysis :milestone, m6, 2027-05-10, 0d
 
-    H. vulgaris 1.3           :done, hv, 2026-10-06, 2026-11-23
-    SAMAP                     :milestone, m1, 2026-10-06, 0d
+    H. vulgaris 1.3              :done, hv, 2026-10-06, 2026-11-23
+    SAMAP Cross-species analysis :milestone, m1, 2026-10-06, 0d
 ```
 
 ### Workflow
