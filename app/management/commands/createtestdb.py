@@ -321,7 +321,6 @@ class Command(BaseCommand):
         DBVersion.objects.create(
             version="e2e_db",
             description="Data Base for e2e tests",
-            populated_at=self.fake.date_this_month(),
             commit="e2e tests",
         )
         ncbi = Source.objects.create(

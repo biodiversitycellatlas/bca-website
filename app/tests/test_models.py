@@ -424,22 +424,22 @@ class TestDBVersionModel(TestCase):
         assert self.first.version == "v26.2.20"
         assert self.first.commit == "cc4a78b24e0edfeb3f80fb5f91b9d4b06cda23ab"
         assert self.first.description == "First version"
-        assert isinstance(self.first.populated_at, datetime)
+        assert isinstance(self.first.created, datetime)
 
         assert self.no_commit.version == "v26.3.21-demo"
         assert self.no_commit.commit is None
         assert self.no_commit.description == "DB changes"
-        assert isinstance(self.no_commit.populated_at, datetime)
+        assert isinstance(self.no_commit.created, datetime)
 
         assert self.no_version.version is None
         assert self.no_version.commit == "43cb01defdb95ca0e76dcfbe13ee4658950abddc"
         assert self.no_version.description == "Added new species"
-        assert isinstance(self.no_version.populated_at, datetime)
+        assert isinstance(self.no_version.created, datetime)
 
         assert self.shorter_commit.version is None
         assert self.shorter_commit.commit == "43cb"
         assert self.shorter_commit.description == "Changed gene modules"
-        assert isinstance(self.shorter_commit.populated_at, datetime)
+        assert isinstance(self.shorter_commit.created, datetime)
 
     def test_get_short_commit_length(self):
         assert self.first.get_short_commit() == "cc4a78b"
