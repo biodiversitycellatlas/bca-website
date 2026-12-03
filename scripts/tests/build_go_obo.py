@@ -34,7 +34,10 @@ class GeneOntologyOboBuilder:
     ):
         self.base_dir = base_dir or get_project_root() / "rest" / "tests" / "test_fixtures"
 
-        self.functional_annotation_file = functional_annotation_file or self.base_dir / "functional_annotation.tsv.gz"
+        self.functional_annotation_file = (
+            functional_annotation_file
+            or get_project_root() / "rest" / "tests" / "test_fixtures" / "functional_annotation.tsv.gz"
+        )
         self.obo_file = obo_file or self.base_dir / "go-basic.obo"
         self.output_file = output_file or self.base_dir / "go-basic-subset.obo"
 

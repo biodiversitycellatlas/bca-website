@@ -414,7 +414,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def save_go_file():
-        builder = GeneOntologyOboBuilder()
+        builder = GeneOntologyOboBuilder(base_dir=settings.MEDIA_ROOT)
         builder.prepare_filtered_go_obo()
         with gzip.open(builder.output_file.with_suffix(".obo.gz"), "rb") as f:
             django_file = DjangoFile(f, name=os.path.basename(builder.output_file))

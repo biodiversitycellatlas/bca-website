@@ -2,6 +2,7 @@ import gzip
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from goatools.obo_parser import GODag
@@ -13,6 +14,7 @@ from app.models import (
     GlobalFile,
     Species,
 )
+from scripts.tests.build_go_obo import GeneOntologyOboBuilder
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -45,7 +47,10 @@ class EnrichmentAnalysisTests(APITestCase):
         cls.aque_adult = aque.datasets.create(name="adult")
 
         # Get OBO file with GO term definitions
-        go_obo_compressed = Path(__file__).parent / "test_fixtures" / "go-basic-subset.obo.gz"
+        obo_builder = GeneOntologyOboBuilder(base_dir=settings.MEDIA_ROOT)
+        go_obo_compressed = obo_builder.output_file.with_suffix(obo_builder.output_file.suffix + ".gz")
+        if not go_obo_compressed.exists():
+            obo_builder.prepare_filtered_go_obo()
         with gzip.open(go_obo_compressed, "rb") as f:
             go_obo_file = f.read()
         cls.go_obo = GlobalFile.objects.create(
