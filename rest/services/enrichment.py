@@ -4,12 +4,10 @@ import gzip
 import logging
 import math
 import random
-from collections import Counter
 
 from goatools.go_enrichment import GOEnrichmentStudy
-from goatools.obo_parser import GODag
+from goatools.obo_parser import GODag, GOTerm
 from goatools.semantic import semantic_similarity
-from scipy.stats import fisher_exact
 from sklearn.manifold import MDS
 
 logger = logging.getLogger(__name__)
@@ -247,38 +245,6 @@ class GeneOntologyEnrichmentService:
         reduced = list(set(results) - discarded_gos) if discarded_gos else results
         return reduced, semantic_dict
 
-class PfamEnrichmentRecord:
-    """Result of Pfam domain enrichment for a single domain."""
-
-    NS = "Pfam"
-
-    def __init__(self, name, p_uncorrected, p_bonferroni, ratio_in_study, ratio_in_pop, study_items):
-        """Store enrichment statistics for a Pfam domain."""
-        self.term = name
-        self.name = name
-        self.p_uncorrected = p_uncorrected
-        self.p_bonferroni = p_bonferroni
-        self.ratio_in_study = ratio_in_study
-        self.ratio_in_pop = ratio_in_pop
-        self.study_items = study_items
-        self.semantic_sim_coords = None
-
-    @property
-    def fold_enrichment(self):
-        """Ratio of observed to expected representation (study proportion / population proportion)."""
-        if self.ratio_in_study[1] == 0 or self.ratio_in_pop[1] == 0 or self.ratio_in_pop[0] == 0:
-            return None
-        return (1.0 * self.ratio_in_study[0] / self.ratio_in_study[1]) / (1.0 * self.ratio_in_pop[0] / self.ratio_in_pop[1])
-
-    def get_pvalue(self):
-        """Return adjusted p-value (Bonferroni)."""
-        return self.p_bonferroni
-
-    def __repr__(self):
-        """Representation."""
-        return f"PfamEnrichmentRecord({self.term}, p={self.p_bonferroni})"
-
-
 class PfamEnrichmentService:
     """Analyze Pfam domain enrichment."""
 
@@ -290,54 +256,32 @@ class PfamEnrichmentService:
 
         if background_genes is None:
             background_genes = list(gene2pfam)
-        self.background_genes = list(background_genes)
+
         self.qvalue = qvalue
+        self.gostudy = GOEnrichmentStudy(
+            background_genes, gene2pfam, self._build_dag(gene2pfam), methods=["bonferroni"], alpha=qvalue, log=None
+        )
+
+    @staticmethod
+    def _build_dag(gene2pfam):
+        """Build a flat ontology of the Pfam domains."""
+        dag = GODag.__new__(GODag)
+        dict.__init__(dag)
+        dag.typedefs = {}
+        dag.version = dag.data_version = None
+        for domain in set().union(*[d for d in gene2pfam.values() if d]):
+            term = GOTerm(default_namespace="Pfam")
+            term.item_id = domain
+            term.id = domain
+            term.name = domain
+            dag[domain] = term
+        dag._set_level_depth()
+        return dag
 
     def run(self, query_genes, sort=False):
         """Calculate Pfam domain enrichment."""
-        query_genes = list(query_genes)
-        study_n = len(query_genes)
-        pop_n = len(self.background_genes)
-        if study_n == 0 or pop_n == 0:
-            return []
-
-        # Count annotations in background and query
-        pop_counts = Counter()
-        for gene in self.background_genes:
-            pop_counts.update(self.gene2pfam.get(gene, ()))
-
-        study_counts = Counter()
-        study_genes = {}
-        for gene in query_genes:
-            pfams = self.gene2pfam.get(gene, ())
-            study_counts.update(pfams)
-            for pfam in pfams:
-                study_genes.setdefault(pfam, []).append(gene)
-
-        # Apply Fisher's exact test per Pfam domain
-        n_tests = len(study_counts)
-        results = []
-        for pfam, study_hits in study_counts.items():
-            pop_hits = pop_counts.get(pfam, 0)
-            if pop_hits < study_hits:
-                continue
-
-            # Use the same two-sided Fisher's exact test as GO enrichment (GOATOOLS)
-            _, p_uncorrected = fisher_exact([[study_hits, study_n - study_hits], [pop_hits - study_hits, pop_n - pop_hits]])
-            p_bonferroni = min(p_uncorrected * n_tests, 1)
-            if p_bonferroni <= self.qvalue:
-                results.append(
-                    PfamEnrichmentRecord(
-                        name=pfam,
-                        p_uncorrected=p_uncorrected,
-                        p_bonferroni=p_bonferroni,
-                        ratio_in_study=(study_hits, study_n),
-                        ratio_in_pop=(pop_hits, pop_n),
-                        study_items=study_genes[pfam],
-                    )
-                )
-
-        # Sort results based on adjusted p-value
+        results = self.gostudy.run_study(list(query_genes), prt=None)
+        results = [r for r in results if r.p_bonferroni <= self.qvalue]
         if sort:
             results = sorted(results, key=lambda x: x.get_pvalue())
         return results

@@ -1156,27 +1156,18 @@ class EnrichmentCountsMixin:
         return self._get_ratio(obj)["pop"][1]
 
 
-class GOEnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializer):
-    """Serializer for GO enrichment analysis response."""
+class EnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializer):
+    """Serializer for enrichment analysis responses.
 
-    namespace = serializers.CharField(
-        help_text="`BP` for biological process, `MF` for molecular function, `CC` for cellular component.", source="NS"
-    )
+    Enrichment records (GO terms, Pfam domains) expose a common interface:
+    NS, GO, name, fold_enrichment, p_uncorrected, get_pvalue, ratios, study_items.
+    Used directly for Pfam; GO extends it with ontology-specific fields.
+    """
+
+    namespace = serializers.CharField(help_text="Ontology namespace of the term.", source="NS")
     term = serializers.CharField(help_text="Term ID.", source="GO")
     name = serializers.CharField(help_text="Term name.")
     fold_enrichment = serializers.FloatField(help_text="Fold enrichment: >1 indicates enrichment, <1 depletion.")
-
-    depth = serializers.IntegerField(
-        help_text="Hierarchy depth: higher for more specific terms.", source="goterm.depth"
-    )
-    is_obsolete = serializers.BooleanField(
-        source="goterm.is_obsolete",
-        required=False,
-        help_text=(
-            "Whether the term is obsolete."
-            "Obsolete terms are excluded from the analysis by default unless `obsolete = true`."
-        ),
-    )
 
     pvalue = serializers.FloatField(help_text="Statistical significance (uncorrected).", source="p_uncorrected")
     qvalue = serializers.FloatField(help_text="Statistical significance (Bonferroni).", source="get_pvalue")
@@ -1192,6 +1183,22 @@ class GOEnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializ
         child=serializers.CharField(),
         help_text="Name of input genes associated with the term.",
         source="study_items",
+    )
+
+
+class GOEnrichmentResponseSerializer(EnrichmentResponseSerializer):
+    """Serializer for GO enrichment analysis response."""
+
+    depth = serializers.IntegerField(
+        help_text="Hierarchy depth: higher for more specific terms.", source="goterm.depth"
+    )
+    is_obsolete = serializers.BooleanField(
+        source="goterm.is_obsolete",
+        required=False,
+        help_text=(
+            "Whether the term is obsolete."
+            "Obsolete terms are excluded from the analysis by default unless `obsolete = true`."
+        ),
     )
 
     similarity_coords = serializers.ListField(
@@ -1214,40 +1221,11 @@ class GOEnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializ
         return data
 
 
-class PfamEnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializer):
-    """Serializer for Pfam enrichment analysis response."""
-
-    namespace = serializers.CharField(help_text="`Pfam` for Pfam domains.", source="NS")
-    term = serializers.CharField(help_text="Pfam domain name.")
-    name = serializers.CharField(help_text="Pfam domain name.")
-    fold_enrichment = serializers.FloatField(
-        help_text="Fold enrichment: >1 indicates enrichment, <1 depletion."
-    )
-
-    pvalue = serializers.FloatField(help_text="Statistical significance (uncorrected).", source="p_uncorrected")
-    qvalue = serializers.FloatField(help_text="Statistical significance (Bonferroni).", source="get_pvalue")
-
-    query_hit_count = serializers.SerializerMethodField(
-        help_text="Number of input genes associated with the domain."
-    )
-    query_count = serializers.SerializerMethodField(help_text="Total number of input genes.")
-    background_hit_count = serializers.SerializerMethodField(
-        help_text="Number of background genes associated with the domain."
-    )
-    background_count = serializers.SerializerMethodField(help_text="Total number of background genes.")
-
-    genes = serializers.ListField(
-        child=serializers.CharField(),
-        help_text="Name of input genes associated with the domain.",
-        source="study_items",
-    )
-
-
 class EnrichmentAnalysisResponseSerializer(serializers.Serializer):
     """Serializer for GO and Pfam enrichment analysis response."""
 
     go = GOEnrichmentResponseSerializer(many=True, help_text="GO enrichment results.")
-    pfam = PfamEnrichmentResponseSerializer(many=True, help_text="Pfam domain enrichment results.")
+    pfam = EnrichmentResponseSerializer(many=True, help_text="Pfam domain enrichment results.")
 
 
 class ExpressionConservationSerializer(serializers.ModelSerializer):

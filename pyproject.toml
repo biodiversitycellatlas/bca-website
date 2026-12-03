@@ -50,7 +50,6 @@ dependencies = [
     # GO and Pfam enrichment
     "GOATOOLS==1.6.9",
     "scikit-learn==1.9.1",
-    "scipy==1.18.1",
     # Monitoring
     "django-prometheus==2.5.0",
 ]
