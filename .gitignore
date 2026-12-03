@@ -7,7 +7,8 @@ nginx*.conf
 *.pyc
 __pycache__
 db.sqlite3
-media
+media/
+/static
 data/
 !scripts/data/
 
@@ -32,6 +33,9 @@ super-linter-output
 node_modules
 .coverage
 htmlcov
+
+# E2E tests
+/test-results
 
 # SSL certificates
 *.crt

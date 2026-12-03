@@ -66,6 +66,40 @@ class PublicationSerializer(serializers.ModelSerializer):
         exclude = ["id"]
 
 
+class DBVersionSerializer(serializers.ModelSerializer):
+    """Serializer for the database version log."""
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.DBVersion
+        fields = ["version", "description", "populated_at", "commit"]
+
+
+class DatasetVersionToolSerializer(serializers.ModelSerializer):
+    """Serializer for a tool that contributed to a dataset version."""
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.DatasetVersionTool
+        fields = ["name", "version"]
+
+
+class DatasetVersionSerializer(serializers.ModelSerializer):
+    """Serializer for a dataset version (ingestion history/provenance)."""
+
+    dataset = serializers.CharField(source="dataset.slug", help_text="Dataset slug.")
+    db_version = DBVersionSerializer(allow_null=True, help_text="Database version that populated the data.")
+    tools = DatasetVersionToolSerializer(many=True, read_only=True, help_text="Tools that produced the data.")
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.DatasetVersion
+        fields = ["id", "dataset", "db_version", "description", "tools", "metadata", "created"]
+
+
 class DatasetSerializer(serializers.ModelSerializer):
     """Dataset serializer."""
 
@@ -80,6 +114,7 @@ class DatasetSerializer(serializers.ModelSerializer):
     species_meta = MetaSerializer(source="species.meta_set", many=True, help_text="Species metadata.")
     species_html = serializers.CharField(source="species.get_html_link")
     slug = serializers.CharField(help_text="Dataset slug.")
+    version = DatasetVersionSerializer(read_only=True, allow_null=True, help_text="Dataset version.")
 
     class Meta:
         """Meta configuration."""
@@ -91,18 +126,69 @@ class DatasetSerializer(serializers.ModelSerializer):
             "slug",
             "dataset_html",
             "description",
+            "release",
             "files",
             "image_url",
             "publication",
             "order",
             "date_created",
             "date_updated",
+            "version",
             "species_common_name",
             "species_html",
             "species_image_url",
             "species_description",
             "species_meta",
         ]
+
+
+class CellTypeTreeNodeMarkerSerializer(serializers.ModelSerializer):
+    """Precomputed marker gene statistics for a cell type tree node."""
+
+    gene = serializers.CharField(source="gene.name", read_only=True)
+    description = serializers.CharField(source="gene.description", read_only=True, allow_null=True)
+    domains = serializers.StringRelatedField(source="gene.domains", many=True, read_only=True)
+    genelists = serializers.StringRelatedField(source="gene.genelists", many=True, read_only=True)
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.CellTypeTreeNodeMarker
+        fields = [
+            "gene",
+            "description",
+            "domains",
+            "genelists",
+            "p_value",
+            "q_value",
+            "avg_log2fc",
+            "pct_1",
+            "pct_2",
+        ]
+
+
+class CellTypeTreeNodeSerializer(serializers.ModelSerializer):
+    """Cell type tree node metadata serializer."""
+
+    markers = CellTypeTreeNodeMarkerSerializer(many=True, read_only=True)
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.CellTypeTreeNode
+        fields = ["node", "color", "significant", "markers"]
+
+
+class CellTypeTreeSerializer(serializers.ModelSerializer):
+    """Cell type tree and its node metadata serializer."""
+
+    nodes = CellTypeTreeNodeSerializer(many=True, read_only=True)
+
+    class Meta:
+        """Meta configuration."""
+
+        model = models.CellTypeTree
+        fields = ["id", "newick", "nodes"]
 
 
 class SpeciesSerializer(serializers.ModelSerializer):
@@ -207,7 +293,7 @@ class StatsSerializer(serializers.ModelSerializer):
     def get_umis(self, obj) -> int:
         """Return sum of UMIs in the dataset."""
         res = self.get_metacell_counts(obj).aggregate(Sum("umis")).values()
-        return list(res)[0]
+        return next(iter(res))
 
     def get_genes(self, obj) -> int:
         """Return total number of genes in the dataset."""
@@ -244,6 +330,9 @@ class GeneSerializer(serializers.ModelSerializer):
 
     gene = serializers.CharField(source="name", help_text="Gene name.")
     species = serializers.CharField(required=False, help_text="Species.")
+    species_image_url = serializers.CharField(
+        source="species.image_url", required=False, help_text="Species image URL."
+    )
     genelists = serializers.StringRelatedField(many=True, help_text="Gene lists.")
     domains = serializers.StringRelatedField(many=True, help_text="Protein domains.")
     orthogroups = serializers.SlugRelatedField(
@@ -256,6 +345,7 @@ class GeneSerializer(serializers.ModelSerializer):
         model = models.Gene
         fields = [
             "species",
+            "species_image_url",
             "gene",
             "description",
             "domains",
@@ -272,6 +362,7 @@ class GeneSerializer(serializers.ModelSerializer):
 
             if species:
                 self.fields.pop("species")
+                self.fields.pop("species_image_url")
 
         super().__init__(*args, **kwargs)
 
@@ -284,7 +375,7 @@ class GeneNoSpeciesSerializer(GeneSerializer):
     class Meta(GeneSerializer.Meta):
         """Meta configuration."""
 
-        fields = [f for f in GeneSerializer.Meta.fields if f != "species"]
+        fields = [f for f in GeneSerializer.Meta.fields if f not in ("species", "species_image_url")]
 
 
 class GeneRequestSerializer(serializers.ModelSerializer):
@@ -316,7 +407,7 @@ class DomainSerializer(serializers.ModelSerializer):
         """Meta configuration."""
 
         model = models.Domain
-        fields = ["name", "gene_count"]
+        fields = ["name", "description", "gene_count"]
 
 
 class GeneListSerializer(serializers.ModelSerializer):
@@ -350,6 +441,8 @@ class GeneModuleSerializer(serializers.ModelSerializer):
 
     dataset = serializers.CharField(source="dataset.slug", help_text="Dataset slug.")
     module = serializers.CharField(source="name", help_text="Gene module name.")
+    dataset_label = serializers.CharField(source="dataset.get_label", help_text="Dataset label.")
+    image_url = serializers.CharField(source="dataset.get_image_url", help_text="Dataset image URL.")
     gene_count = serializers.IntegerField(source="genes.count", help_text="Number of genes in gene module.")
     gene_hubs = serializers.SerializerMethodField(help_text="Top 5 genes ordered by membership score.")
     top_tf = serializers.SerializerMethodField(help_text="Top 5 transcription factors ordered by membership score.")
@@ -367,7 +460,7 @@ class GeneModuleSerializer(serializers.ModelSerializer):
         """Meta configuration."""
 
         model = models.GeneModule
-        fields = ["dataset", "module", "gene_count", "top_tf", "gene_hubs"]
+        fields = ["dataset", "module", "dataset_label", "image_url", "gene_count", "top_tf", "gene_hubs"]
 
 
 class GeneModuleMembershipSerializer(serializers.ModelSerializer):
