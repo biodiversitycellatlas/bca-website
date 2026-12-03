@@ -20,6 +20,7 @@ services:
             args:
                 PLAUSIBLE_SCRIPT_URL: ${PLAUSIBLE_SCRIPT_URL}
         env_file: [.env]
+#        entrypoint: [ '/bin/sh', '-c', 'export url=$$(cat /run/secrets/GHOST_URL)' ]
         expose:
             - "2368"
         volumes:
@@ -31,14 +32,31 @@ services:
             - ./ghost/partials/components/tracking.hbs:/var/lib/ghost/content.orig/themes/source/partials/components/tracking.hbs
         environment:
             - url=${GHOST_URL}
-            - database__client=${GHOST_DATABASE_CLIENT}
-            - database__connection__filename=${GHOST_DATABASE_CONNECTION_FILENAME}
-            - security__staffDeviceVerification=${GHOST_SECURITY_STAFFDEVICEVERIFICATION}
-            - NODE_TLS_REJECT_UNAUTHORIZED=${GHOST_NODE_TLS_REJECT_UNAUTHORIZED}
-            - mail__options__host=${GHOST_MAIL_OPTIONS_HOST}
-            - mail__options__port=${GHOST_MAIL_OPTIONS_PORT}
-            - mail__transport=${GHOST_MAIL_TRANSPORT}
-            - mail__from=${GHOST_MAIL_FROM}
+            - database__client_FILE=/run/secrets/GHOST_DATABASE_CLIENT
+            - database__connection__filename_FILE=/run/secrets/GHOST_DATABASE_CONNECTION_FILENAME
+            - security__staffDeviceVerification_FILE=/run/secrets/GHOST_SECURITY_STAFFDEVICEVERIFICATION
+            - NODE_TLS_REJECT_UNAUTHORIZED_FILE=/run/secrets/GHOST_NODE_TLS_REJECT_UNAUTHORIZED
+            - mail__options__host_FILE=/run/secrets/GHOST_MAIL_OPTIONS_HOST
+            - mail__options__port_FILE=/run/secrets/GHOST_MAIL_OPTIONS_PORT
+            - mail__transport_FILE=/run/secrets/GHOST_MAIL_TRANSPORT
+            - mail__from_FILE=/run/secrets/GHOST_MAIL_FROM
+        secrets:
+            - GHOST_DATABASE_CLIENT
+            - GHOST_DATABASE_CONNECTION_FILENAME
+            - GHOST_SECURITY_STAFFDEVICEVERIFICATION
+            - GHOST_NODE_TLS_REJECT_UNAUTHORIZED
+            - GHOST_MAIL_OPTIONS_HOST
+            - GHOST_MAIL_OPTIONS_PORT
+            - GHOST_MAIL_TRANSPORT
+            - GHOST_MAIL_FROM
+            - source: GHOST_URL
+              target: GHOST_URL
+              type: env
+            - source: PLAUSIBLE_SCRIPT_URL
+              target: PLAUSIBLE_SCRIPT_URL
+              type: env
+
+
 
     mailpit:
         image: docker.io/axllent/mailpit:v1.34.1
@@ -66,18 +84,22 @@ services:
             # Media and static files
             - static_files:/usr/src/app/static
             - ./data:/usr/src/app/data
-            # Postgres files
-            - ./.pgpass:/postgres/.pgpass:ro
-            - ./.pg_service.conf:/postgres/.pg_service.conf:ro
-        environment:
-            - PGPASSFILE=/postgres/.pgpass
-            - PGSERVICEFILE=/postgres/.pg_service.conf
+        secrets:
+            - DJANGO_SECRET_KEY
+            - GHOST_INTERNAL_URL
+            - PLAUSIBLE_SCRIPT_URL
+            - POSTGRES_DB
+            - POSTGRES_HOST
+            - POSTGRES_PORT
+            - POSTGRES_USER
+            - POSTGRES_PASSWORD
         healthcheck:
             test: ["CMD", "python", "scripts/healthcheck.py"]
             interval: 30s
             timeout: 5s
             retries: 5
             start_period: 30s
+
 
     db:
         image: dhi.io/postgres:18.1-debian13-dev
@@ -87,22 +109,61 @@ services:
         volumes:
             - db_data:/var/lib/postgresql
             - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
-            - .pgpass:/var/lib/postgresql/.pgpass:ro
-            - .pg_service.conf:/var/lib/postgresql/.pg_service.conf:ro
+        secrets:
+            - POSTGRES_DB
+            - POSTGRES_HOST
+            - POSTGRES_PORT
+            - POSTGRES_USER
+            - POSTGRES_PASSWORD
         environment:
-            - PGPASSFILE=/var/lib/postgresql/.pgpass
-            - PGSERVICEFILE=/var/lib/postgresql/.pg_service.conf
-            - POSTGRES_DB=bca
-            - POSTGRES_HOST=db
-            - POSTGRES_PORT=5432
-            - PGUSER=postgres
-            - POSTGRES_USER=postgres
-            - POSTGRES_PASSWORD=mypassword
+            PGUSER_FILE: /run/secrets/POSTGRES_USER
+            POSTGRES_DB_FILE: /run/secrets/POSTGRES_DB
+            POSTGRES_HOST_FILE: /run/secrets/POSTGRES_HOST
+            POSTGRES_PORT_FILE: /run/secrets/POSTGRES_PORT
+            POSTGRES_USER_FILE: /run/secrets/POSTGRES_USER
+            POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
         ports:
             - "${DB_PORT:-5432}:5432"
         profiles: ["db"]
+
 
 volumes:
     db_data:
     static_files:
     ghost_data:
+
+secrets:
+    DJANGO_SECRET_KEY:
+        external: true
+    GHOST_INTERNAL_URL:
+        external: true
+    PLAUSIBLE_SCRIPT_URL:
+        external: true
+    POSTGRES_DB:
+        external: true
+    POSTGRES_HOST:
+        external: true
+    POSTGRES_PORT:
+        external: true
+    POSTGRES_USER:
+        external: true
+    POSTGRES_PASSWORD:
+        external: true
+    GHOST_URL:
+        external: true
+    GHOST_DATABASE_CLIENT:
+        external: true
+    GHOST_DATABASE_CONNECTION_FILENAME:
+        external: true
+    GHOST_SECURITY_STAFFDEVICEVERIFICATION:
+        external: true
+    GHOST_NODE_TLS_REJECT_UNAUTHORIZED:
+        external: true
+    GHOST_MAIL_OPTIONS_HOST:
+        external: true
+    GHOST_MAIL_OPTIONS_PORT:
+        external: true
+    GHOST_MAIL_TRANSPORT:
+        external: true
+    GHOST_MAIL_FROM:
+        external: true
