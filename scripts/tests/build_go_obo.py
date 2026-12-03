@@ -13,6 +13,7 @@ Python usage:
 
 import gzip
 import re
+from pathlib import Path
 
 import requests
 from goatools.obo_parser import GODag
@@ -32,7 +33,7 @@ class GeneOntologyOboBuilder:
         output_file=None,
         skip_fields=None,
     ):
-        self.base_dir = base_dir or get_project_root() / "rest" / "tests" / "test_fixtures"
+        self.base_dir = Path(base_dir) if base_dir else get_project_root() / "rest" / "tests" / "test_fixtures"
 
         self.functional_annotation_file = (
             functional_annotation_file
