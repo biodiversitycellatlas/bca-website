@@ -1,15 +1,14 @@
 """GO enrichment analysis."""
 
 import gzip
-import random
-import math
-from sklearn.manifold import MDS
-
-from goatools.obo_parser import GODag
-from goatools.go_enrichment import GOEnrichmentStudy
-from goatools.semantic import semantic_similarity
-
 import logging
+import math
+import random
+
+from goatools.go_enrichment import GOEnrichmentStudy
+from goatools.obo_parser import GODag
+from goatools.semantic import semantic_similarity
+from sklearn.manifold import MDS
 
 logger = logging.getLogger(__name__)
 

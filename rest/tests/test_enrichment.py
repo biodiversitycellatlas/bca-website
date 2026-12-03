@@ -1,18 +1,17 @@
-import tempfile
 import gzip
+import tempfile
 from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from goatools.obo_parser import GODag
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from goatools.obo_parser import GODag
-
 from app.models import (
-    Species,
-    GlobalFile,
     GeneList,
+    GlobalFile,
+    Species,
 )
 
 

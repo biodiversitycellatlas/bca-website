@@ -1,4 +1,4 @@
 """REST API services logic."""
 
-from .module_similarity import GeneModuleSimilarityService
-from .enrichment import GeneOntologyEnrichmentService
+from .enrichment import GeneOntologyEnrichmentService as GeneOntologyEnrichmentService
+from .module_similarity import GeneModuleSimilarityService as GeneModuleSimilarityService
