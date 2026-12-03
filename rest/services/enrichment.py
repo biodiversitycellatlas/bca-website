@@ -47,19 +47,15 @@ class GeneOntologyEnrichmentService:
     def __init__(
         self,
         obo_path,
-        annotation_path=None,
-        gene2go=None,
+        gene2go,
         background_genes=None,
         qvalue=0.05,
         methods=None,
         load_obsolete=False,
     ):
-        """Load input files (allows to run GO enrichment analysis multiple times)."""
+        """Initialize the service (allows to run GO enrichment analysis multiple times)."""
         if methods is None:
             methods = ["bonferroni"]
-
-        if gene2go is None:
-            gene2go, _ = read_functional_annotations(annotation_path)
 
         self.obodag = GODag(obo_path, load_obsolete=load_obsolete, prt=None)
 
@@ -248,10 +244,8 @@ class GeneOntologyEnrichmentService:
 class PfamEnrichmentService:
     """Analyze Pfam domain enrichment."""
 
-    def __init__(self, gene2pfam=None, annotation_path=None, background_genes=None, qvalue=0.05):
-        """Load Pfam annotations (allows to run enrichment analysis multiple times)."""
-        if gene2pfam is None:
-            _, gene2pfam = read_functional_annotations(annotation_path)
+    def __init__(self, gene2pfam, background_genes=None, qvalue=0.05):
+        """Initialize the service (allows to run enrichment analysis multiple times)."""
         self.gene2pfam = gene2pfam
 
         if background_genes is None:
