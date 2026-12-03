@@ -79,6 +79,7 @@ services:
             retries: 5
             start_period: 30s
 
+
     db:
         image: dhi.io/postgres:18.1-debian13-dev
         shm_size: 1g
@@ -90,17 +91,21 @@ services:
             - .pgpass:/var/lib/postgresql/.pgpass:ro
             - .pg_service.conf:/var/lib/postgresql/.pg_service.conf:ro
         environment:
-            - PGPASSFILE=/var/lib/postgresql/.pgpass
-            - PGSERVICEFILE=/var/lib/postgresql/.pg_service.conf
-            - POSTGRES_DB=bca
-            - POSTGRES_HOST=db
-            - POSTGRES_PORT=5432
-            - PGUSER=postgres
-            - POSTGRES_USER=postgres
-            - POSTGRES_PASSWORD=mypassword
+            POSTGRES_DB: /run/secrets/POSTGRES_DB
+            POSTGRES_HOST: /run/secrets/POSTGRES_HOST
+            POSTGRES_PORT: /run/secrets/POSTGRES_PORT
+            PGUSER: /run/secrets/POSTGRES_USER
+            POSTGRES_USER: /run/secrets/POSTGRES_USER
+            POSTGRES_PASSWORD: /run/secrets/POSTGRES_PASSWORD
         ports:
             - "${DB_PORT:-5432}:5432"
         profiles: ["db"]
+        secrets:
+            - POSTGRES_DB
+            - POSTGRES_HOST
+            - POSTGRES_PORT
+            - POSTGRES_USER
+            - POSTGRES_PASSWORD
 
 volumes:
     db_data:
