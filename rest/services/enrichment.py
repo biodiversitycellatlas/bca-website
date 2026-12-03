@@ -24,10 +24,13 @@ class GeneOntologyEnrichmentService:
         annotation_path,
         background_genes=None,
         qvalue=0.05,
-        methods=["bonferroni"],
+        methods=None,
         load_obsolete=False,
     ):
         """Load input files (allows to run GO enrichment analysis multiple times)."""
+        if methods is None:
+            methods = ["bonferroni"]
+
         self.obodag = GODag(obo_path, load_obsolete=load_obsolete, prt=None)
         gene2go = self.read_functional_annotations(annotation_path)
 
@@ -71,9 +74,9 @@ class GeneOntologyEnrichmentService:
         GO terms are semicolon-separated within the GO_terms column.
         """
         gene2go = {}
-        with gzip.open(f, "rt", encoding="utf-8") as f:
-            next(f, None)  # skip header
-            for line in f:
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            next(fh, None)  # skip header
+            for line in fh:
                 if not line.strip():
                     continue
                 fields = line.rstrip().split("\t")

@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('app', '0020_rc_release_fixes'),
+        ('app', '0024_dataset_versioning'),
     ]
 
     operations = [

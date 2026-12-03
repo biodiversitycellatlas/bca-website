@@ -118,7 +118,7 @@ class EnrichmentAnalysisTests(APITestCase):
         url = "/api/v1/enrichment/"
         dataset = self.aque_adult
         genes = {"Aque_Aqu2.1.30266_001", "Aque_Aqu2.1.30264_001", "Aque_Aqu2.1.30269_001"}
-        data = dict(dataset=dataset.slug, genes=genes)
+        data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.check_enrichment_response(response, dataset, genes)
         self.assertSetEqual({d["term"] for d in response.data} - self.go_terms, set(), "Expected GO terms")
@@ -128,7 +128,7 @@ class EnrichmentAnalysisTests(APITestCase):
         valid_genes = {"Aque_Aqu2.1.30266_001", "Aque_Aqu2.1.30264_001", "Aque_Aqu2.1.30269_001"}
         genes = invalid_genes | valid_genes
 
-        data = dict(dataset=dataset.slug, genes=genes)
+        data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.check_enrichment_response(response, dataset, valid_genes)
@@ -138,7 +138,7 @@ class EnrichmentAnalysisTests(APITestCase):
         url = "/api/v1/enrichment/"
         dataset = self.aque_adult
         genes = {"Aque_Aqu2.1.30266_001", "Aque_Aqu2.1.30264_001", "Aque_Aqu2.1.30269_001"}
-        data = dict(dataset=dataset.slug, genes=genes, obsolete=True)
+        data = {"dataset": dataset.slug, "genes": genes, "obsolete": True}
         response = self.client.post(url, data, format="json")
         self.check_enrichment_response(response, dataset, genes, obsolete=True)
         self.assertSetEqual({d["term"] for d in response.data} - self.go_terms, set(), "Expected GO terms")
@@ -149,7 +149,7 @@ class EnrichmentAnalysisTests(APITestCase):
         url = "/api/v1/enrichment/"
         dataset = self.aque_adult
         genes = {"Aque_Aqu2.1.30266_001", "Aque_Aqu2.1.30264_001"}
-        data = dict(dataset=dataset.slug, genes=genes)
+        data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, [])
@@ -189,19 +189,19 @@ class EnrichmentAnalysisTests(APITestCase):
             module.genes.add(gene)
 
         # Fetch by all options
-        data = dict(dataset=dataset.slug, genes=[*genes, genelist_name, module_name])
+        data = {"dataset": dataset.slug, "genes": [*genes, genelist_name, module_name]}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.check_enrichment_response(response, dataset, set(all_genes))
 
         # Fetch by gene module name alone
-        data = dict(dataset=dataset.slug, genes=[module_name])
+        data = {"dataset": dataset.slug, "genes": [module_name]}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.check_enrichment_response(response, dataset, set(all_genes))
 
         # Fetch by gene list name
-        data = dict(dataset=dataset.slug, genes=[genelist_name])
+        data = {"dataset": dataset.slug, "genes": [genelist_name]}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.check_enrichment_response(response, dataset, set(all_genes))
@@ -211,14 +211,14 @@ class EnrichmentAnalysisTests(APITestCase):
         url = "/api/v1/enrichment/"
 
         # No dataset in request
-        data = dict(genes=[])
+        data = {"genes": []}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("This field is required.", response.data["dataset"])
 
         # Wrong dataset name
         genes = {"Aque_Aqu2.1.30266_001", "Aque_Aqu2.1.30264_001", "Aque_Aqu2.1.30269_001"}
-        data = dict(dataset="random-dataset", genes=genes)
+        data = {"dataset": "random-dataset", "genes": genes}
 
         with self.assertRaises(ValueError) as ctx:
             response = self.client.post(url, data, format="json")
@@ -227,19 +227,19 @@ class EnrichmentAnalysisTests(APITestCase):
 
         # No genes in request
         dataset = self.aque_adult
-        data = dict(dataset=dataset.slug)
+        data = {"dataset": dataset.slug}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
         # Empty gene array
-        data = dict(dataset=dataset.slug, genes=[])
+        data = {"dataset": dataset.slug, "genes": []}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertIn("Genes not found", response.data["detail"])
 
         # Non-existing genes
         genes = ["random", "arbitrary", "gene"]
-        data = dict(dataset=dataset.slug, genes=genes)
+        data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, [], "Expect empty results")
