@@ -17,7 +17,9 @@ from rest_framework.response import Response
 from app import models
 from app.managers import ExpressionDataManager
 
-from . import filters, serializers, services
+from . import filters, serializers
+from .services.enrichment import GeneOntologyEnrichmentService, PfamEnrichmentService, read_functional_annotations
+from .services.module_similarity import GeneModuleSimilarityService
 from .utils import fetch_genes_with_relations, get_enum_description, get_path_param, parse_species_dataset
 
 logger = logging.getLogger(__name__)
@@ -247,7 +249,7 @@ class GeneModuleSimilarityViewSet(BaseReadOnlyModelViewSet):
             if m is not None and not d.gene_modules.filter(name=m).exists():
                 raise ValueError(f"Error: module {m} does not exist in {d}")
 
-        service = services.GeneModuleSimilarityService()
+        service = GeneModuleSimilarityService()
         overlaps = service.compare(dataset, dataset2, module, module2, self.list_genes)
 
         if self.list_genes:
@@ -1069,9 +1071,9 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         # Read OBO and functional annotation
         go_obo = models.GlobalFile.objects.get(type="go-basic-obo").file.path
         functional_annotation = dataset.species.files.get(type="functional-annotation").file.path
-        gene2go, gene2pfam = services.read_functional_annotations(functional_annotation)
+        gene2go, gene2pfam = read_functional_annotations(functional_annotation)
 
-        go_service = services.GeneOntologyEnrichmentService(
+        go_service = GeneOntologyEnrichmentService(
             go_obo,
             gene2go=gene2go,
             background_genes=background,
@@ -1081,7 +1083,7 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         )
         go_results = go_service.run(genes, sort=True)
 
-        pfam_service = services.PfamEnrichmentService(gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue)
+        pfam_service = PfamEnrichmentService(gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue)
         pfam_results = pfam_service.run(genes, sort=True)
 
         serializer = self.serializer_class({"go": go_results, "pfam": pfam_results}, context={"obsolete": obsolete})
