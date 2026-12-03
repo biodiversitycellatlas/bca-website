@@ -74,7 +74,7 @@ class BaseAtlasView(TemplateView):
                 "name": "Gene ontology",
                 "icon": "arrow-trend-up",
                 "url_view": "atlas_enrichment",
-                "tooltip": "Analyze GO enrichment",
+                "tooltip": "Analyze GO and Pfam enrichment",
             },
             {
                 "name": "Cross-species",

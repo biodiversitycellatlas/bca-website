@@ -1050,7 +1050,7 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
     @extend_schema(
         request=serializers.EnrichmentAnalysisRequestSerializer,
         operation_id="enrichment_post",
-        responses={200: serializers.EnrichmentAnalysisResponseSerializer(many=True)},
+        responses={200: serializers.EnrichmentAnalysisResponseSerializer},
     )
     def create(self, request, *args, **kwargs):
         input_serializer = serializers.EnrichmentAnalysisRequestSerializer(data=request.data)
@@ -1066,15 +1066,27 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
 
         obsolete = validated["obsolete"] or False
 
+        # Read OBO and functional annotation
         go_obo = models.GlobalFile.objects.get(type="go-basic-obo").file.path
-        emapper = dataset.species.files.get(type="eggnog-mapper").file.path
+        functional_annotation = dataset.species.files.get(type="functional-annotation").file.path
+        gene2go, gene2pfam = services.read_functional_annotations(functional_annotation)
 
-        service = services.GeneOntologyEnrichmentService(
-            go_obo, emapper, background, qvalue=qvalue, methods=["bonferroni"], load_obsolete=obsolete
+        go_service = services.GeneOntologyEnrichmentService(
+            go_obo,
+            gene2go=gene2go,
+            background_genes=background,
+            qvalue=qvalue,
+            methods=["bonferroni"],
+            load_obsolete=obsolete,
         )
-        results = service.run(genes, sort=True)
+        go_results = go_service.run(genes, sort=True)
 
-        serializer = self.serializer_class(results, many=True, context={"obsolete": obsolete})
+        pfam_service = services.PfamEnrichmentService(
+            gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue
+        )
+        pfam_results = pfam_service.run(genes, sort=True)
+
+        serializer = self.serializer_class({"go": go_results, "pfam": pfam_results}, context={"obsolete": obsolete})
         return Response(serializer.data)
 
 
