@@ -96,7 +96,6 @@ class GeneOntologyEnrichmentService:
             results = sorted(results, key=lambda x: x.get_pvalue())
         return results
 
-
     def calculate_semantic_similarity_coords(self, results, semantic_dict):
         """Calculate semantic similarity coordinates using MDS."""
         n = len(results)
@@ -244,6 +243,7 @@ class GeneOntologyEnrichmentService:
 
         reduced = list(set(results) - discarded_gos) if discarded_gos else results
         return reduced, semantic_dict
+
 
 class PfamEnrichmentService:
     """Analyze Pfam domain enrichment."""

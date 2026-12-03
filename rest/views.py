@@ -1081,9 +1081,7 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         )
         go_results = go_service.run(genes, sort=True)
 
-        pfam_service = services.PfamEnrichmentService(
-            gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue
-        )
+        pfam_service = services.PfamEnrichmentService(gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue)
         pfam_results = pfam_service.run(genes, sort=True)
 
         serializer = self.serializer_class({"go": go_results, "pfam": pfam_results}, context={"obsolete": obsolete})
