@@ -29,7 +29,7 @@
     },
     "devDependencies": {
         "@happy-dom/global-registrator": "21.0.4",
-        "@types/bun": "1.4.4"
+        "@types/bun": "1.4.5"
     },
     "private": true,
     "type": "module"
