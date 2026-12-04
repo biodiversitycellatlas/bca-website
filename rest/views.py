@@ -1027,7 +1027,6 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
     """Perform enrichment analysis."""
 
     queryset = models.Gene.objects.all()
-    serializer_class = serializers.EnrichmentAnalysisResponseSerializer
     pagination_class = None
 
     def _prepare_gene_query(self, dataset, genes):
@@ -1050,7 +1049,7 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
     @extend_schema(
         request=serializers.EnrichmentAnalysisRequestSerializer,
         operation_id="enrichment_post",
-        responses={200: serializers.EnrichmentAnalysisResponseSerializer},
+        responses={200: serializers.GOEnrichmentResultSerializer(many=True)},
     )
     def create(self, request, *args, **kwargs):
         input_serializer = serializers.EnrichmentAnalysisRequestSerializer(data=request.data)
@@ -1091,8 +1090,12 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         pfam_service = services.PfamEnrichmentService(gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue)
         pfam_results = pfam_service.run(genes, sort=True)
 
-        serializer = self.serializer_class({"go": go_results, "pfam": pfam_results}, context={"obsolete": obsolete})
-        return Response(serializer.data)
+        go_serializer = serializers.GOEnrichmentResultSerializer(go_results, many=True, context={"obsolete": obsolete})
+        pfam_serializer = serializers.EnrichmentResultSerializer(pfam_results, many=True, context={"obsolete": obsolete})
+
+        # Merge results and sort by FDR to show the most significant first (as in the UI)
+        results = sorted(go_serializer.data + pfam_serializer.data, key=lambda r: r["qvalue"])
+        return Response(results)
 
 
 @extend_schema(summary="List expression conservation scores", tags=["Cross-species", "Gene"])

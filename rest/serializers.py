@@ -1132,37 +1132,8 @@ class EnrichmentAnalysisRequestSerializer(serializers.Serializer):
     )
 
 
-class EnrichmentCountsMixin:
-    """Shared enrichment count methods."""
-
-    def _get_ratio(self, obj):
-        if not hasattr(obj, "_ratio"):
-            obj._ratio = {
-                "study": obj.ratio_in_study,
-                "pop": obj.ratio_in_pop,
-            }
-        return obj._ratio
-
-    def get_query_hit_count(self, obj) -> int:
-        return self._get_ratio(obj)["study"][0]
-
-    def get_query_count(self, obj) -> int:
-        return self._get_ratio(obj)["study"][1]
-
-    def get_background_hit_count(self, obj) -> int:
-        return self._get_ratio(obj)["pop"][0]
-
-    def get_background_count(self, obj) -> int:
-        return self._get_ratio(obj)["pop"][1]
-
-
-class EnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializer):
-    """Serializer for enrichment analysis responses.
-
-    Enrichment records (GO terms, Pfam domains) expose a common interface:
-    NS, GO, name, fold_enrichment, p_uncorrected, get_pvalue, ratios, study_items.
-    Used directly for Pfam; GO extends it with ontology-specific fields.
-    """
+class EnrichmentResultSerializer(serializers.Serializer):
+    """Serializer for a functional enrichment result."""
 
     namespace = serializers.CharField(help_text="Ontology namespace of the term.", source="NS")
     term = serializers.CharField(help_text="Term ID.", source="GO")
@@ -1185,47 +1156,63 @@ class EnrichmentResponseSerializer(EnrichmentCountsMixin, serializers.Serializer
         source="study_items",
     )
 
+    def _get_ratio(self, obj):
+        if not hasattr(obj, "_ratio"):
+            obj._ratio = {
+                "study": obj.ratio_in_study,
+                "pop": obj.ratio_in_pop,
+            }
+        return obj._ratio
 
-class GOEnrichmentResponseSerializer(EnrichmentResponseSerializer):
-    """Serializer for GO enrichment analysis response."""
+    def get_query_hit_count(self, obj) -> int:
+        return self._get_ratio(obj)["study"][0]
 
-    depth = serializers.IntegerField(
-        help_text="Hierarchy depth: higher for more specific terms.", source="goterm.depth"
-    )
-    is_obsolete = serializers.BooleanField(
-        source="goterm.is_obsolete",
-        required=False,
+    def get_query_count(self, obj) -> int:
+        return self._get_ratio(obj)["study"][1]
+
+    def get_background_hit_count(self, obj) -> int:
+        return self._get_ratio(obj)["pop"][0]
+
+    def get_background_count(self, obj) -> int:
+        return self._get_ratio(obj)["pop"][1]
+
+
+class GOEnrichmentResultSerializer(EnrichmentResultSerializer):
+    """Serializer for a GO term enrichment result."""
+
+    depth = serializers.SerializerMethodField(help_text="Hierarchy depth: higher for more specific terms.")
+    is_obsolete = serializers.SerializerMethodField(
         help_text=(
             "Whether the term is obsolete."
             "Obsolete terms are excluded from the analysis by default unless `obsolete = true`."
         ),
     )
-
-    similarity_coords = serializers.ListField(
-        child=serializers.FloatField(),
+    similarity_coords = serializers.SerializerMethodField(
         help_text=(
             "GO term semantic similarity coordinates. "
             "Computed from a distance matrix of pairwise GO term similarities. "
             "The matrix is transformed using MDS (Multi-Dimensional Scaling)."
         ),
-        source="semantic_sim_coords",
     )
+
+    def get_depth(self, obj):
+        return getattr(obj.goterm, "depth", None)
+
+    def get_is_obsolete(self, obj):
+        return getattr(obj.goterm, "is_obsolete", None)
+
+    def get_similarity_coords(self, obj):
+        return getattr(obj, "semantic_sim_coords", None)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
 
-        # Avoid showing obsolete if not loading obsolete terms
+        # Avoid showing is_obsolete if not loading obsolete terms
         if not self.context.get("obsolete"):
             data.pop("is_obsolete", None)
 
         return data
 
-
-class EnrichmentAnalysisResponseSerializer(serializers.Serializer):
-    """Serializer for GO and Pfam enrichment analysis response."""
-
-    go = GOEnrichmentResponseSerializer(many=True, help_text="GO enrichment results.")
-    pfam = EnrichmentResponseSerializer(many=True, help_text="Pfam domain enrichment results.")
 
 
 class ExpressionConservationSerializer(serializers.ModelSerializer):

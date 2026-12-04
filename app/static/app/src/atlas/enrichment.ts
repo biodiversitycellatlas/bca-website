@@ -74,8 +74,11 @@ export function prepareEnrichmentResults(species, dataset, genes) {
         .then((res) => res.json())
         .then((data) => {
             if (data.detail) throw data;
-            const results = [...data.go, ...data.pfam];
-            createSemanticSimilarityPlot("#semantic-plot", data.go);
+            const results = data;
+            const go = results.filter((row) => row.namespace !== "Pfam");
+            enrichmentResults = data;
+            initEnrichmentExport(dataset);
+            createSemanticSimilarityPlot("#semantic-plot", go);
             createWordCloud("#words-plot", results);
             createEnrichmentTable("enrichment", species, dataset, results);
         })

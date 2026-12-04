@@ -80,10 +80,11 @@ class EnrichmentAnalysisTests(APITestCase):
 
     def check_go_results(self, response, dataset, genes, obsolete=False):
         """Validate GO enrichment results."""
-        self.assertNotEqual(response.data["go"], [], "Expect non-empty GO results")
+        go_results = [d for d in response.data if d["namespace"] != "Pfam"]
+        self.assertNotEqual(go_results, [], "Expect non-empty GO results")
 
         background = dataset.mge.count()
-        for d in response.data["go"]:
+        for d in go_results:
             self.assertRegex(d["term"], r"^GO:\d{7}$", "Expected GO term name")
             self.assertIsInstance(d["fold_enrichment"], (int, float), "Enrichment results")
 
@@ -92,13 +93,13 @@ class EnrichmentAnalysisTests(APITestCase):
 
                 # Check if returning any obsolete GO term
                 self.assertTrue(
-                    any(d.get("is_obsolete") for d in response.data["go"]),
+                    any(d.get("is_obsolete") for d in go_results),
                     "Expected at least one obsolete term in response",
                 )
 
                 # Check if the obsolete status matches the OBO definition
                 go_obo = GODag(self.go_obo.file.path, load_obsolete=True, prt=None)
-                for d in response.data["go"]:
+                for d in go_results:
                     self.assertEqual(go_obo[d["term"]].is_obsolete, d.get("is_obsolete"))
             else:
                 self.assertGreaterEqual(d["depth"], 0, "GO term depth ≥ 0")
@@ -125,10 +126,11 @@ class EnrichmentAnalysisTests(APITestCase):
     def check_pfam_results(self, response, dataset, genes):
         """Validate Pfam domain enrichment results."""
         background = dataset.mge.count()
-        for d in response.data["pfam"]:
+        pfam_results = [d for d in response.data if d["namespace"] == "Pfam"]
+        for d in pfam_results:
             self.assertRegex(d["term"], r"^\w[\w-]+$", "Expected Pfam domain name")
             self.assertEqual(d["namespace"], "Pfam", "Match Pfam namespace")
-            self.assertNotIn("depth", d, "No depth for Pfam domains")
+            self.assertIsNone(d.get("depth"), "No depth for Pfam domains")
             self.assertIsInstance(d["fold_enrichment"], (int, float), "Enrichment results")
 
             self.assertTrue(set(d["genes"]).issubset(set(genes)), "Genes match input in these examples")
@@ -145,13 +147,13 @@ class EnrichmentAnalysisTests(APITestCase):
 
     def check_enrichment_response(self, response, dataset, genes, obsolete=False):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn("go", response.data, "Expect GO results")
-        self.assertIn("pfam", response.data, "Expect Pfam results")
+        self.assertTrue(any(d["namespace"] != "Pfam" for d in response.data), "Expect GO results")
+        self.assertTrue(any(d["namespace"] == "Pfam" for d in response.data), "Expect Pfam results")
 
         self.check_go_results(response, dataset, genes, obsolete)
         self.check_pfam_results(response, dataset, genes)
         self.assertSetEqual(
-            {d["term"] for d in response.data["pfam"]} - self.pfam_domains,
+            {d["term"] for d in response.data if d["namespace"] == "Pfam"} - self.pfam_domains,
             set(),
             "Expected Pfam domains",
         )
@@ -163,7 +165,11 @@ class EnrichmentAnalysisTests(APITestCase):
         data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.check_enrichment_response(response, dataset, genes)
-        self.assertSetEqual({d["term"] for d in response.data["go"]} - self.go_terms, set(), "Expected GO terms")
+        self.assertSetEqual(
+            {d["term"] for d in response.data if d["namespace"] != "Pfam"} - self.go_terms,
+            set(),
+            "Expected GO terms",
+        )
 
         # Test with valid and invalid genes: silently ignores invalid genes
         invalid_genes = {"random", "arbitrary", "gene"}
@@ -183,7 +189,11 @@ class EnrichmentAnalysisTests(APITestCase):
         data = {"dataset": dataset.slug, "genes": genes, "obsolete": True}
         response = self.client.post(url, data, format="json")
         self.check_enrichment_response(response, dataset, genes, obsolete=True)
-        self.assertSetEqual({d["term"] for d in response.data["go"]} - self.go_terms, set(), "Expected GO terms")
+        self.assertSetEqual(
+            {d["term"] for d in response.data if d["namespace"] != "Pfam"} - self.go_terms,
+            set(),
+            "Expected GO terms",
+        )
 
     def test_post_no_enrichment(self):
         """Test no enrichment results."""
@@ -194,7 +204,7 @@ class EnrichmentAnalysisTests(APITestCase):
         data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {"go": [], "pfam": []})
+        self.assertEqual(response.data, [])
 
     def test_post_gene_queries(self):
         """Test multiple types of gene queries."""
@@ -284,7 +294,7 @@ class EnrichmentAnalysisTests(APITestCase):
         data = {"dataset": dataset.slug, "genes": genes}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {"go": [], "pfam": []}, "Expect empty results")
+        self.assertEqual(response.data, [], "Expect empty results")
 
     def test_post_no_functional_annotation(self):
         """Dataset without a functional annotation file returns a 404."""
