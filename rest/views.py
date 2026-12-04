@@ -355,7 +355,24 @@ class OrthologViewSet(BaseReadOnlyModelViewSet):
     filterset_class = filters.OrthologFilter
 
 
-@extend_schema(summary="List metacell similarity scores", tags=["Cross-species"])
+@extend_schema(
+    summary="List metacell similarity scores",
+    tags=["Cross-species"],
+    parameters=[
+        OpenApiParameter(
+            "dataset",
+            str,
+            description="The <a href='#/operations/datasets_list'>dataset's slug</a>.",
+            required=True,
+        ),
+        OpenApiParameter(
+            "dataset2",
+            str,
+            description="The <a href='#/operations/datasets_list'>dataset's slug</a> of the second metacell type.",
+            required=True,
+        ),
+    ],
+)
 class MetacellTypeSimilarityViewSet(BaseReadOnlyModelViewSet):
     """List metacell similarity scores between cell types of different datasets."""
 

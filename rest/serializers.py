@@ -1204,13 +1204,13 @@ class GOEnrichmentResultSerializer(EnrichmentResultSerializer):
         ),
     )
 
-    def get_depth(self, obj):
+    def get_depth(self, obj) -> int | None:
         return getattr(obj.goterm, "depth", None)
 
-    def get_is_obsolete(self, obj):
+    def get_is_obsolete(self, obj) -> bool | None:
         return getattr(obj.goterm, "is_obsolete", None)
 
-    def get_similarity_coords(self, obj):
+    def get_similarity_coords(self, obj) -> list[float] | None:
         return getattr(obj, "semantic_sim_coords", None)
 
     def to_representation(self, instance):
