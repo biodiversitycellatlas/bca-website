@@ -11,8 +11,13 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AlterField(
+            model_name='datasetfile',
+            name='type',
+            field=models.CharField(choices=[('singlecell_umifrac', 'singlecell_umifrac'), ('functional-annotation', 'Functional annotation')], help_text='File type.', max_length=255),
+        ),
+        migrations.AlterField(
             model_name='speciesfile',
             name='type',
-            field=models.CharField(choices=[('Proteome', 'Proteome'), ('DIAMOND', 'DIAMOND database'), ('functional-annotation', 'Functional annotation')], help_text='File type.', max_length=255),
+            field=models.CharField(choices=[('Proteome', 'Proteome'), ('DIAMOND', 'DIAMOND database')], help_text='File type.', max_length=255),
         ),
     ]

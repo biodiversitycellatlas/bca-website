@@ -1072,9 +1072,9 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
             raise NotFound(detail="No GO OBO file available")
         go_obo = go_obo_file.file.path
 
-        functional_annotation_file = dataset.species.files.filter(type="functional-annotation").first()
+        functional_annotation_file = dataset.files.filter(type="functional-annotation").first()
         if functional_annotation_file is None:
-            raise NotFound(detail=f"No functional annotation found for {dataset.species.scientific_name}")
+            raise NotFound(detail=f"No functional annotation found for {dataset.get_label()}")
         functional_annotation = functional_annotation_file.file.path
         gene2go, gene2pfam = services.read_functional_annotations(functional_annotation)
 

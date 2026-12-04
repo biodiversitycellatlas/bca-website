@@ -60,7 +60,7 @@ class EnrichmentAnalysisTests(APITestCase):
 
         # Get functional annotation
         functional_annotation_file = Path(__file__).parent / "test_fixtures" / "functional_annotation.tsv.gz"
-        cls.functional_annotation = aque.files.create(
+        cls.functional_annotation = cls.aque_adult.files.create(
             type="functional-annotation",
             file=SimpleUploadedFile("functional_annotation.tsv.gz", functional_annotation_file.read_bytes()),
         )
@@ -287,7 +287,7 @@ class EnrichmentAnalysisTests(APITestCase):
         self.assertEqual(response.data, {"go": [], "pfam": []}, "Expect empty results")
 
     def test_post_no_functional_annotation(self):
-        """Species without a functional annotation file returns a 404."""
+        """Dataset without a functional annotation file returns a 404."""
         species = Species.objects.create(scientific_name="Danio rerio")
         dataset = species.datasets.create(name="adult")
         species.genes.create(name="nano-1")
@@ -296,7 +296,7 @@ class EnrichmentAnalysisTests(APITestCase):
         data = {"dataset": dataset.slug, "genes": ["nano-1"]}
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-        self.assertEqual(response.data["detail"], "No functional annotation found for Danio rerio")
+        self.assertEqual(response.data["detail"], "No functional annotation found for Danio rerio (adult)")
 
     def test_post_no_go_obo(self):
         """Missing GO OBO file returns a 404."""
