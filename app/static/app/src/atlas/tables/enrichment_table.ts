@@ -18,7 +18,10 @@ import { getViewUrl } from "../../utils/urls.ts";
 function linkEnrichmentTerm(name, type = "display", row = null) {
     if (type === "display") {
         const term = row?.term;
-        const view = row?.namespace === "Pfam" ? "external:pfam_domain" : "external:go_term";
+        const view =
+            row?.namespace === "Pfam"
+                ? "external:pfam_domain"
+                : "external:go_term";
         const url = getViewUrl(view, { id: term });
         if (url) name = linkElement(name, url);
     }

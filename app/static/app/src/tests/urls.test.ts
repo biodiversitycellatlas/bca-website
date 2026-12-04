@@ -12,7 +12,8 @@ beforeAll(() => {
         "rest:genelist-list": "/api/genelist",
         "rest:celltypetree-list": "/api/v1/cell_type_trees/",
         atlas_hierarchy: "/atlas/DATASET_PLACEHOLDER/hierarchy/",
-        "external:pfam_domain": "https://www.ebi.ac.uk/interpro/entry/pfam/?search={{id}}",
+        "external:pfam_domain":
+            "https://www.ebi.ac.uk/interpro/entry/pfam/?search={{id}}",
         "external:go_term": "https://amigo.geneontology.org/amigo/term/{{id}}",
     };
 });
@@ -76,12 +77,16 @@ describe("getViewUrl", () => {
 
     it("replace the id token in external URL templates", () => {
         const url = getViewUrl("external:pfam_domain", { id: "WHEP-TRS" });
-        expect(url).toBe("https://www.ebi.ac.uk/interpro/entry/pfam/?search=WHEP-TRS");
+        expect(url).toBe(
+            "https://www.ebi.ac.uk/interpro/entry/pfam/?search=WHEP-TRS",
+        );
     });
 
     it("replace the id token in GO term templates", () => {
         const url = getViewUrl("external:go_term", { id: "GO:0008150" });
-        expect(url).toBe("https://amigo.geneontology.org/amigo/term/GO:0008150");
+        expect(url).toBe(
+            "https://amigo.geneontology.org/amigo/term/GO:0008150",
+        );
     });
 
     it("returns the base URL", () => {
