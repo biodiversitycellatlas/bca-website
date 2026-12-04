@@ -82,6 +82,9 @@ class ToolSerializer(serializers.ModelSerializer):
     pipeline = serializers.SlugRelatedField(
         slug_field="tool", read_only=True, help_text="Pipeline the tool was run under."
     )
+    publication_ids = serializers.PrimaryKeyRelatedField(
+        source="publications", many=True, read_only=True, help_text="IDs of publications associated with the tool."
+    )
 
     class Meta:
         """Meta configuration."""
