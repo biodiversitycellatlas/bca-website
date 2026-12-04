@@ -1015,14 +1015,18 @@ class AlignViewSet(viewsets.ViewSet):
     tags=["Functional enrichment"],
     description=f"""
 Perform **functional enrichment analysis** on a set of genes: tests whether
-Gene Ontology terms (biological process, cellular component, molecular function)
-or Pfam domains are enriched or depleted in the query relative to the background.
+Gene Ontology (GO) terms or Pfam domains are enriched or depleted in the query
+relative to the background.
 
 Both tests use a hypergeometric model with Bonferroni correction, via
 [GOATOOLS {settings.GOATOOLS_VERSION}](https://github.com/tanghaibao/goatools).
 Results are returned as a single list sorted by FDR (q-value). Each row's
-`namespace` field identifies the source: `BP`, `CC`, `MF` for GO terms,
-`Pfam` for domains.
+`namespace` field identifies the source:
+
+- `BP`: biological process (GO term)
+- `CC`: cellular component (GO term)
+- `MF`: molecular function (GO term)
+- `Pfam`: Pfam protein domain
 
 Background genes are derived from all the genes in the selected dataset's metacell gene expression.
 

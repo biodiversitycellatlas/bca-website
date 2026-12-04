@@ -1135,7 +1135,16 @@ class EnrichmentAnalysisRequestSerializer(serializers.Serializer):
 class EnrichmentResultSerializer(serializers.Serializer):
     """Serializer for a functional enrichment result."""
 
-    namespace = serializers.CharField(help_text="Ontology namespace of the term.", source="NS")
+    namespace = serializers.CharField(
+        help_text=(
+            "Ontology namespace of the result:\n"
+            "- `BP`: biological process (GO term)\n"
+            "- `CC`: cellular component (GO term)\n"
+            "- `MF`: molecular function (GO term)\n"
+            "- `Pfam`: Pfam protein domain"
+        ),
+        source="NS",
+    )
     term = serializers.CharField(help_text="Term ID.", source="GO")
     name = serializers.CharField(help_text="Term name.")
     fold_enrichment = serializers.FloatField(help_text="Fold enrichment: >1 indicates enrichment, <1 depletion.")
