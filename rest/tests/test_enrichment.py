@@ -14,6 +14,7 @@ from app.models import (
     GlobalFile,
     Species,
 )
+from rest.services import GeneOntologyEnrichmentService, PfamEnrichmentService
 from scripts.tests.build_go_obo import GeneOntologyOboBuilder
 
 
@@ -284,3 +285,18 @@ class EnrichmentAnalysisTests(APITestCase):
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, {"go": [], "pfam": []}, "Expect empty results")
+
+    def test_service_default_arguments(self):
+        """Services default to bonferroni and the full gene set as background."""
+        gene2go = {
+            "gene_a": {"GO:0004830"},
+            "gene_b": {"GO:0004830"},
+            "gene_c": {"GO:0006412"},
+        }
+        go_service = GeneOntologyEnrichmentService(obo_path=self.go_obo.file.path, gene2go=gene2go)
+        self.assertEqual([m.method for m in go_service.gostudy.methods], ["bonferroni"])
+        self.assertEqual(go_service.gostudy.pop_n, len(gene2go))
+
+        gene2pfam = {"gene_a": {"WHEP-TRS"}, "gene_b": {"RPS7"}}
+        pfam_service = PfamEnrichmentService(gene2pfam=gene2pfam)
+        self.assertEqual(pfam_service.gostudy.pop_n, len(gene2pfam))
