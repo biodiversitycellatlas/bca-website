@@ -32,5 +32,8 @@
         "@types/bun": "1.4.4"
     },
     "private": true,
-    "type": "module"
+    "type": "module",
+    "overrides": {
+        "datatables.net": "$datatables.net-bs5"
+    }
 }
