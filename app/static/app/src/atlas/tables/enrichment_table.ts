@@ -109,7 +109,7 @@ export function createEnrichmentTable(id, species, dataset, data) {
                 title: "Fold Enrichment",
                 render: round,
             },
-            { data: "depth", title: "Depth" },
+            { data: "depth", title: "Depth", defaultContent: "" },
         ],
         order: [[3, "asc"]],
         createdCell: function (td, cellData) {

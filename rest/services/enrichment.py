@@ -125,7 +125,8 @@ class GeneOntologyEnrichmentService:
 
     def _prune_parent_child_GO_terms(self, go_parent, go_child, overlap_cutoff=0.75):
         is_enrichment = go_parent.enrichment == "e"
-        overlap_ratio = go_child.study_count / go_parent.study_count
+        # A parent with no study genes is vacuously covered by its child
+        overlap_ratio = go_child.study_count / go_parent.study_count if go_parent.study_count else 1.0
 
         # Discard parent if most genes are available in child
         if is_enrichment and overlap_ratio >= overlap_cutoff:
