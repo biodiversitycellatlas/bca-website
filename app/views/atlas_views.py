@@ -300,7 +300,7 @@ class AtlasEnrichmentView(BaseAtlasView):
         """Add external link sources (Pfam domains, GO terms)."""
         context = super().get_context_data(**kwargs)
         context["pfam_source"] = Source.objects.get(name="Pfam")
-        context["go_source"] = Source.objects.get(name="GO")
+        context["go_source"] = Source.objects.get(name="AmiGO")
         return context
 
 
