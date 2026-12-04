@@ -11,8 +11,6 @@ import { getViewUrl } from "../../utils/urls.ts";
 /**
  * Create an external link to an enrichment term.
  *
- * GO terms link to AmiGO; Pfam domains link to the data portal's domain pages.
- *
  * @param {string} name - The text to display.
  * @param {string} [type="display"] - Rendering mode.
  * @param {Object|null} [row=null] - Row containing the enrichment term.
@@ -20,12 +18,8 @@ import { getViewUrl } from "../../utils/urls.ts";
 function linkEnrichmentTerm(name, type = "display", row = null) {
     if (type === "display") {
         const term = row?.term;
-        let url = null;
-        if (row?.namespace === "Pfam") {
-            url = getViewUrl("domain_entry", { domain: term });
-        } else {
-            url = "https://amigo.geneontology.org/amigo/term/" + term;
-        }
+        const view = row?.namespace === "Pfam" ? "external:pfam_domain" : "external:go_term";
+        const url = getViewUrl(view, { id: term });
         if (url) name = linkElement(name, url);
     }
     return name;

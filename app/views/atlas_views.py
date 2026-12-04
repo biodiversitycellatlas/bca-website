@@ -9,7 +9,7 @@ from django.db.models import F, Q
 from django.shortcuts import redirect, reverse
 from django.views.generic import TemplateView
 
-from ..models import Dataset
+from ..models import Dataset, Source
 from ..utils import (
     get_compare_dataset_dict,
     get_dataset,
@@ -295,6 +295,13 @@ class AtlasEnrichmentView(BaseAtlasView):
     """Gene ontology enrichment page for a specific dataset."""
 
     template_name = "app/atlas/enrichment.html"
+
+    def get_context_data(self, **kwargs):
+        """Add external link sources (Pfam domains, GO terms)."""
+        context = super().get_context_data(**kwargs)
+        context["pfam_source"] = Source.objects.get(name="Pfam")
+        context["go_source"] = Source.objects.get(name="GO")
+        return context
 
 
 class AtlasPanelView(BaseAtlasView):
