@@ -1,17 +1,42 @@
-"""GO enrichment analysis."""
+"""GO and Pfam enrichment analysis."""
 
 import gzip
-import random
+import logging
 import math
+import random
+
+from goatools.go_enrichment import GOEnrichmentStudy
+from goatools.obo_parser import GODag, GOTerm
+from goatools.semantic import semantic_similarity
 from sklearn.manifold import MDS
 
-from goatools.obo_parser import GODag
-from goatools.go_enrichment import GOEnrichmentStudy
-from goatools.semantic import semantic_similarity
-
-import logging
-
 logger = logging.getLogger(__name__)
+
+
+def read_functional_annotations(f):
+    """Read custom functional annotation TSV file.
+
+    Format: gene_name, mouse_gene_symbol, mouse_gene_description, GO_terms, Pfam_domains
+    GO terms and Pfam domains are semicolon-separated within their columns.
+
+    Returns:
+        tuple[dict[str, set[str]], dict[str, set[str]]]: Gene to GO terms
+        and gene to Pfam domains.
+    """
+    gene2go = {}
+    gene2pfam = {}
+    with gzip.open(f, "rt", encoding="utf-8") as fh:
+        next(fh, None)  # skip header
+        for line in fh:
+            if not line.strip():
+                continue
+            fields = line.rstrip().split("\t")
+            gene = fields[0]
+            gos_field = fields[3] if len(fields) > 3 else ""
+            pfams_field = fields[4] if len(fields) > 4 else ""
+            gene2go[gene] = set(gos_field.split(";")) if gos_field else set()
+            gene2pfam[gene] = set(pfams_field.split(";")) if pfams_field else set()
+    return gene2go, gene2pfam
 
 
 class GeneOntologyEnrichmentService:
@@ -22,15 +47,17 @@ class GeneOntologyEnrichmentService:
     def __init__(
         self,
         obo_path,
-        annotation_path,
+        gene2go,
         background_genes=None,
         qvalue=0.05,
-        methods=["bonferroni"],
+        methods=None,
         load_obsolete=False,
     ):
-        """Load input files (allows to run GO enrichment analysis multiple times)."""
+        """Initialize the service (allows to run GO enrichment analysis multiple times)."""
+        if methods is None:
+            methods = ["bonferroni"]
+
         self.obodag = GODag(obo_path, load_obsolete=load_obsolete, prt=None)
-        gene2go = self.read_emapper(annotation_path)
 
         if background_genes is None:
             background_genes = gene2go.keys()
@@ -65,40 +92,6 @@ class GeneOntologyEnrichmentService:
             results = sorted(results, key=lambda x: x.get_pvalue())
         return results
 
-    def read_emapper(self, f):
-        """Read eggnog-mapper output."""
-        gene2go = {}
-        with gzip.open(f, "rt", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("#"):
-                    continue
-
-                (
-                    gene,
-                    seed_ortholog,
-                    evalue,
-                    score,
-                    eggnog_ogs,
-                    max_annot_lvl,
-                    cog_category,
-                    description,
-                    name,
-                    gos,
-                    ec,
-                    kegg_ko,
-                    kegg_pathway,
-                    kegg_module,
-                    kegg_reaction,
-                    kegg_rclass,
-                    kegg_brite,
-                    kegg_tc,
-                    cazy,
-                    bigg_reaction,
-                    pfams,
-                ) = line.rstrip().split("\t")
-                gene2go[gene] = set(gos.split(","))
-        return gene2go
-
     def calculate_semantic_similarity_coords(self, results, semantic_dict):
         """Calculate semantic similarity coordinates using MDS."""
         n = len(results)
@@ -132,7 +125,8 @@ class GeneOntologyEnrichmentService:
 
     def _prune_parent_child_GO_terms(self, go_parent, go_child, overlap_cutoff=0.75):
         is_enrichment = go_parent.enrichment == "e"
-        overlap_ratio = go_child.study_count / go_parent.study_count
+        # A parent with no study genes is vacuously covered by its child
+        overlap_ratio = go_child.study_count / go_parent.study_count if go_parent.study_count else 1.0
 
         # Discard parent if most genes are available in child
         if is_enrichment and overlap_ratio >= overlap_cutoff:
@@ -246,3 +240,43 @@ class GeneOntologyEnrichmentService:
 
         reduced = list(set(results) - discarded_gos) if discarded_gos else results
         return reduced, semantic_dict
+
+
+class PfamEnrichmentService:
+    """Analyze Pfam domain enrichment."""
+
+    def __init__(self, gene2pfam, background_genes=None, qvalue=0.05):
+        """Initialize the service (allows to run enrichment analysis multiple times)."""
+        self.gene2pfam = gene2pfam
+
+        if background_genes is None:
+            background_genes = list(gene2pfam)
+
+        self.qvalue = qvalue
+        self.gostudy = GOEnrichmentStudy(
+            background_genes, gene2pfam, self._build_dag(gene2pfam), methods=["bonferroni"], alpha=qvalue, log=None
+        )
+
+    @staticmethod
+    def _build_dag(gene2pfam):
+        """Build a flat ontology of the Pfam domains."""
+        dag = GODag.__new__(GODag)
+        dict.__init__(dag)
+        dag.typedefs = {}
+        dag.version = dag.data_version = None
+        for domain in set().union(*[d for d in gene2pfam.values() if d]):
+            term = GOTerm(default_namespace="Pfam")
+            term.item_id = domain
+            term.id = domain
+            term.name = domain
+            dag[domain] = term
+        dag._set_level_depth()
+        return dag
+
+    def run(self, query_genes, sort=False):
+        """Calculate Pfam domain enrichment."""
+        results = self.gostudy.run_study(list(query_genes), prt=None)
+        results = [r for r in results if r.p_bonferroni <= self.qvalue]
+        if sort:
+            results = sorted(results, key=lambda x: x.get_pvalue())
+        return results

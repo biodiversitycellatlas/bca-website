@@ -2,12 +2,12 @@
 
 {% comment %}
 
-Gene ontology enrichment page
+Gene ontology and Pfam domain enrichment page
 
 Features:
 - Form to set genes and other enrichment analysis settings
 - Mockup table if no analyses is loaded
-- Gene ontology enrichment analysis as per the user input:
+- Gene ontology and Pfam domain enrichment analysis as per the user input:
     - Fetches via REST API
     - Table for the data with links to supporting genes
     - Auxiliary plots
@@ -72,7 +72,7 @@ Features:
                     </div>
                 </div>
 
-                <div class="row">
+                <div class="row" id="enrichment_plots">
                     <div class="col-lg-6">
                         <!-- Semantic similarity plot -->
                         {% include "../components/plot_container.html" with id="semantic" ratio="16/9" %}

@@ -10,6 +10,10 @@ Prepare URLs to be used in JavaScript scripts
     window.APP_URLS = {
         search: "{% url 'search' %}",
 
+        // External links (URL templates from the database)
+        "external:pfam_domain": "{{ pfam_source.query_url }}",
+        "external:go_term": "{{ go_source.query_url }}",
+
         // Atlas views
         atlas:
             {% if atlas %}
