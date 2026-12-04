@@ -63,8 +63,8 @@ Input:
                             <span class="key">Version</span>
                         </td>
                         <td class="text-end">
-                            {% with version=dataset.version %}
-                                {{ version.db_version.version|default:"Not available" }}
+                            {% with version=dataset.current_version %}
+                                {{ version.version|default:"Not available" }}
                                 {{ dataset.get_release_badge_html }}
                             {% endwith %}
                         </td>
