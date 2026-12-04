@@ -32,6 +32,11 @@ class DataTestCase(TestCase):
             url="https://www.ebi.ac.uk/interpro/",
             query_url="https://www.ebi.ac.uk/interpro/entry/pfam/{{id}}",
         )
+        cls.amigo = Source.objects.create(
+            name="AmiGO",
+            url="https://amigo.geneontology.org/",
+            query_url="https://amigo.geneontology.org/amigo/term/{{id}}",
+        )
 
         # Add protein domains
         cls.brca1_domains = [Domain.objects.create(name=n) for n in ["BRCA1_C", "BRCT", "COBRA1"]]
