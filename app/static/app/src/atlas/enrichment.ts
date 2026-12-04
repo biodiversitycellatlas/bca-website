@@ -7,6 +7,7 @@ import "ion-rangeslider";
 window.$ = $;
 
 import { getViewUrl } from "../utils/urls.ts";
+import { showMessage } from "../utils/utils.ts";
 import { getUserLists } from "./modals/list_editor.ts";
 
 import { createEnrichmentTable } from "./tables/enrichment_table.ts";
@@ -70,11 +71,9 @@ export function prepareEnrichmentResults(species, dataset, genes) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
     })
-        .then((res) => {
-            if (!res.ok) throw new Error("Request failed");
-            return res.json();
-        })
+        .then((res) => res.json())
         .then((data) => {
+            if (data.detail) throw data;
             const results = [...data.go, ...data.pfam];
             createSemanticSimilarityPlot("#semantic-plot", data.go);
             createWordCloud("#words-plot", results);
@@ -82,5 +81,6 @@ export function prepareEnrichmentResults(species, dataset, genes) {
         })
         .catch((err) => {
             console.error("Error loading enrichment data:", err);
+            showMessage("enrichment_plots", `Enrichment analysis failed: ${err.detail ?? err}`);
         });
 }

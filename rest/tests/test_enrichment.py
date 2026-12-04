@@ -286,6 +286,28 @@ class EnrichmentAnalysisTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, {"go": [], "pfam": []}, "Expect empty results")
 
+    def test_post_no_functional_annotation(self):
+        """Species without a functional annotation file returns a 404."""
+        species = Species.objects.create(scientific_name="Danio rerio")
+        dataset = species.datasets.create(name="adult")
+        species.genes.create(name="nano-1")
+
+        url = "/api/v1/enrichment/"
+        data = {"dataset": dataset.slug, "genes": ["nano-1"]}
+        response = self.client.post(url, data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["detail"], "No functional annotation found for Danio rerio")
+
+    def test_post_no_go_obo(self):
+        """Missing GO OBO file returns a 404."""
+        self.go_obo.delete()
+
+        url = "/api/v1/enrichment/"
+        data = {"dataset": self.aque_adult.slug, "genes": ["Aque_Aqu2.1.30266_001"]}
+        response = self.client.post(url, data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["detail"], "No GO OBO file available")
+
     def test_service_default_arguments(self):
         """Services default to bonferroni and the full gene set as background."""
         gene2go = {

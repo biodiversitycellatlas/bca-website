@@ -1067,8 +1067,15 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         obsolete = validated["obsolete"] or False
 
         # Read OBO and functional annotation
-        go_obo = models.GlobalFile.objects.get(type="go-basic-obo").file.path
-        functional_annotation = dataset.species.files.get(type="functional-annotation").file.path
+        go_obo_file = models.GlobalFile.objects.filter(type="go-basic-obo").first()
+        if go_obo_file is None:
+            raise NotFound(detail="No GO OBO file available")
+        go_obo = go_obo_file.file.path
+
+        functional_annotation_file = dataset.species.files.filter(type="functional-annotation").first()
+        if functional_annotation_file is None:
+            raise NotFound(detail=f"No functional annotation found for {dataset.species.scientific_name}")
+        functional_annotation = functional_annotation_file.file.path
         gene2go, gene2pfam = services.read_functional_annotations(functional_annotation)
 
         go_service = services.GeneOntologyEnrichmentService(
