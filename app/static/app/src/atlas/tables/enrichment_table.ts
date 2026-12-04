@@ -3,6 +3,7 @@
  */
 
 import DataTable from "datatables.net-bs5";
+import "datatables.net-columncontrol-bs5";
 
 import { linkElement, round, roundSignificantDigits } from "./utils.ts";
 import { createGeneTable } from "./gene_table.ts";
@@ -71,12 +72,19 @@ function toggleSupportingGenes(e, table, species, dataset) {
  * @param {string} species - Species identifier.
  * @param {Object} dataset - Dataset reference for linking genes.
  * @param {Object} data - Data object.
+ * @returns {DataTable} The initialized DataTable instance.
  */
 export function createEnrichmentTable(id, species, dataset, data) {
     const table = new DataTable(`#${id}_table`, {
         data,
         pageLength: 25,
         scrollX: true,
+        columnDefs: [
+            {
+                targets: 0,
+                columnControl: [["searchList"]],
+            },
+        ],
         columns: [
             { data: "namespace", title: "Namespace" },
             {
@@ -122,4 +130,6 @@ export function createEnrichmentTable(id, species, dataset, data) {
     table.on("click", "tbody td.dt-control", (e) =>
         toggleSupportingGenes(e, table, species, dataset),
     );
+
+    return table;
 }
