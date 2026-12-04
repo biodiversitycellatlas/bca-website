@@ -66,12 +66,25 @@ services:
             # Media and static files
             - static_files:/usr/src/app/static
             - ./data:/usr/src/app/data
+        secrets:
+            - POSTGRES_DB
+            - POSTGRES_HOST
+            - POSTGRES_PORT
+            - POSTGRES_USER
+            - POSTGRES_PASSWORD
+#        environment:
+#            POSTGRES_DB: /run/secrets/POSTGRES_DB
+#            POSTGRES_HOST: /run/secrets/POSTGRES_HOST
+#            POSTGRES_PORT: /run/secrets/POSTGRES_PORT
+#            PGUSER: /run/secrets/POSTGRES_USER
+#            POSTGRES_USER: /run/secrets/POSTGRES_USER
+#            POSTGRES_PASSWORD: /run/secrets/POSTGRES_PASSWORD
             # Postgres files
-            - ./.pgpass:/postgres/.pgpass:ro
-            - ./.pg_service.conf:/postgres/.pg_service.conf:ro
-        environment:
-            - PGPASSFILE=/postgres/.pgpass
-            - PGSERVICEFILE=/postgres/.pg_service.conf
+#            - ./.pgpass:/postgres/.pgpass:ro
+#            - ./.pg_service.conf:/postgres/.pg_service.conf:ro
+#        environment:
+#            - PGPASSFILE=/postgres/.pgpass
+#            - PGSERVICEFILE=/postgres/.pg_service.conf
         healthcheck:
             test: ["CMD", "python", "scripts/healthcheck.py"]
             interval: 30s
@@ -88,26 +101,37 @@ services:
         volumes:
             - db_data:/var/lib/postgresql
             - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
-            - .pgpass:/var/lib/postgresql/.pgpass:ro
-            - .pg_service.conf:/var/lib/postgresql/.pg_service.conf:ro
-        environment:
-            POSTGRES_DB: /run/secrets/POSTGRES_DB
-            POSTGRES_HOST: /run/secrets/POSTGRES_HOST
-            POSTGRES_PORT: /run/secrets/POSTGRES_PORT
-            PGUSER: /run/secrets/POSTGRES_USER
-            POSTGRES_USER: /run/secrets/POSTGRES_USER
-            POSTGRES_PASSWORD: /run/secrets/POSTGRES_PASSWORD
-        ports:
-            - "${DB_PORT:-5432}:5432"
-        profiles: ["db"]
         secrets:
             - POSTGRES_DB
             - POSTGRES_HOST
             - POSTGRES_PORT
             - POSTGRES_USER
             - POSTGRES_PASSWORD
+        environment:
+            PGUSER_FILE: /run/secrets/POSTGRES_USER
+            POSTGRES_DB_FILE: /run/secrets/POSTGRES_DB
+            POSTGRES_HOST_FILE: /run/secrets/POSTGRES_HOST
+            POSTGRES_PORT_FILE: /run/secrets/POSTGRES_PORT
+            POSTGRES_USER_FILE: /run/secrets/POSTGRES_USER
+            POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+        ports:
+            - "${DB_PORT:-5432}:5432"
+        profiles: ["db"]
+
 
 volumes:
     db_data:
     static_files:
     ghost_data:
+
+secrets:
+    POSTGRES_DB:
+        external: true
+    POSTGRES_HOST:
+        external: true
+    POSTGRES_PORT:
+        external: true
+    POSTGRES_USER:
+        external: true
+    POSTGRES_PASSWORD:
+        external: true

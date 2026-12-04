@@ -19,7 +19,7 @@ import orjson
 
 from rest.settings import sort_api_tags
 
-from .pre_settings import get_diamond_version, get_env, get_goatools_version, get_latest_git_tag
+from .pre_settings import get_diamond_version, get_env, get_goatools_version, get_latest_git_tag, get_file_content
 
 # GLOBAL VARIABLES: registered in context_processors.py
 BCA_DOMAIN = "biodiversitycellatlas.org"
@@ -140,27 +140,37 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-POSTGRES_SERVICE = get_env("POSTGRES_SERVICE")
+DATABASES = {
+    "default": {
+        "ENGINE": "django_prometheus.db.backends.postgresql",
+        "NAME": get_file_content("/run/secrets/POSTGRES_DB"),
+        "USER": get_file_content("/run/secrets/POSTGRES_USER"),
+        "PASSWORD": get_file_content("/run/secrets/POSTGRES_PASSWORD"),
+        "HOST": get_file_content("/run/secrets/POSTGRES_HOST"),
+        "PORT": get_file_content("/run/secrets/POSTGRES_PORT"),
+    }
+}
+# POSTGRES_SERVICE = get_env("POSTGRES_SERVICE")
 
 # Django bug: services not supported in tests: https://code.djangoproject.com/ticket/33685
-if POSTGRES_SERVICE and not TESTING:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django_prometheus.db.backends.postgresql",
-            "OPTIONS": {"service": POSTGRES_SERVICE},
-        }
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django_prometheus.db.backends.postgresql",
-            "NAME": get_env("POSTGRES_DB"),
-            "USER": get_env("POSTGRES_USER"),
-            "PASSWORD": get_env("POSTGRES_PASSWORD"),
-            "HOST": get_env("POSTGRES_HOST"),
-            "PORT": get_env("POSTGRES_PORT"),
-        }
-    }
+# if POSTGRES_SERVICE and not TESTING:
+#     DATABASES = {
+#         "default": {
+#             "ENGINE": "django_prometheus.db.backends.postgresql",
+#             "OPTIONS": {"service": POSTGRES_SERVICE},
+#         }
+#     }
+# else:
+#     DATABASES = {
+#         "default": {
+#             "ENGINE": "django_prometheus.db.backends.postgresql",
+#             "NAME": get_env("POSTGRES_DB"),
+#             "USER": get_env("POSTGRES_USER"),
+#             "PASSWORD": get_env("POSTGRES_PASSWORD"),
+#             "HOST": get_env("POSTGRES_HOST"),
+#             "PORT": get_env("POSTGRES_PORT"),
+#         }
+#     }
 
 # Match threshold for the search API's trigram queries
 OPTIONS = DATABASES["default"].setdefault("OPTIONS", {})

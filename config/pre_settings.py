@@ -82,3 +82,8 @@ def get_env(key, default=None, **kwargs):
         delim = kwargs["delim"] if "delim" in kwargs else ","
         res = env.split(delim)
     return res
+
+
+def get_file_content(key: str):
+    with open(key, "r") as f:
+        return f.read().rstrip('\n')
