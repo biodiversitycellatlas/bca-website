@@ -26,9 +26,9 @@ BCA_DOMAIN = "biodiversitycellatlas.org"
 BCA_WEBSITE = f"https://{BCA_DOMAIN}"
 BCA_EMAIL = f"bca@{BCA_DOMAIN}"
 FEEDBACK_URL = get_env("BCA_APP_FEEDBACK_URL", required=True)
-GHOST_INTERNAL_URL = get_env("GHOST_INTERNAL_URL", "http://ghost:2368")
+GHOST_INTERNAL_URL = get_file_content("/run/secrets/GHOST_INTERNAL_URL")
 
-PLAUSIBLE_SCRIPT_URL = get_env("PLAUSIBLE_SCRIPT_URL", default=None)
+PLAUSIBLE_SCRIPT_URL = get_file_content("/run/secrets/PLAUSIBLE_SCRIPT_URL")
 
 GITHUB_URL = "https://github.com/biodiversitycellatlas/bca-website"
 GIT_VERSION = get_latest_git_tag()
@@ -53,7 +53,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 ALLOWED_HOSTS = get_env("DJANGO_ALLOWED_HOSTS", "", type="array")
 DEBUG = get_env("DJANGO_DEBUG", type="bool")
-SECRET_KEY = get_env("DJANGO_SECRET_KEY")
+SECRET_KEY = get_file_content("/run/secrets/DJANGO_SECRET_KEY")
 
 if get_env("ENVIRONMENT") == "prod":
     # Production environment
@@ -139,7 +139,6 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
-
 DATABASES = {
     "default": {
         "ENGINE": "django_prometheus.db.backends.postgresql",
@@ -150,28 +149,6 @@ DATABASES = {
         "PORT": get_file_content("/run/secrets/POSTGRES_PORT"),
     }
 }
-# POSTGRES_SERVICE = get_env("POSTGRES_SERVICE")
-
-# Django bug: services not supported in tests: https://code.djangoproject.com/ticket/33685
-# if POSTGRES_SERVICE and not TESTING:
-#     DATABASES = {
-#         "default": {
-#             "ENGINE": "django_prometheus.db.backends.postgresql",
-#             "OPTIONS": {"service": POSTGRES_SERVICE},
-#         }
-#     }
-# else:
-#     DATABASES = {
-#         "default": {
-#             "ENGINE": "django_prometheus.db.backends.postgresql",
-#             "NAME": get_env("POSTGRES_DB"),
-#             "USER": get_env("POSTGRES_USER"),
-#             "PASSWORD": get_env("POSTGRES_PASSWORD"),
-#             "HOST": get_env("POSTGRES_HOST"),
-#             "PORT": get_env("POSTGRES_PORT"),
-#         }
-#     }
-
 # Match threshold for the search API's trigram queries
 OPTIONS = DATABASES["default"].setdefault("OPTIONS", {})
 OPTIONS["options"] = "-c pg_trgm.strict_word_similarity_threshold=0.3"

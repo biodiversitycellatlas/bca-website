@@ -67,24 +67,14 @@ services:
             - static_files:/usr/src/app/static
             - ./data:/usr/src/app/data
         secrets:
+            - DJANGO_SECRET_KEY
+            - GHOST_INTERNAL_URL
+            - PLAUSIBLE_SCRIPT_URL
             - POSTGRES_DB
             - POSTGRES_HOST
             - POSTGRES_PORT
             - POSTGRES_USER
             - POSTGRES_PASSWORD
-#        environment:
-#            POSTGRES_DB: /run/secrets/POSTGRES_DB
-#            POSTGRES_HOST: /run/secrets/POSTGRES_HOST
-#            POSTGRES_PORT: /run/secrets/POSTGRES_PORT
-#            PGUSER: /run/secrets/POSTGRES_USER
-#            POSTGRES_USER: /run/secrets/POSTGRES_USER
-#            POSTGRES_PASSWORD: /run/secrets/POSTGRES_PASSWORD
-            # Postgres files
-#            - ./.pgpass:/postgres/.pgpass:ro
-#            - ./.pg_service.conf:/postgres/.pg_service.conf:ro
-#        environment:
-#            - PGPASSFILE=/postgres/.pgpass
-#            - PGSERVICEFILE=/postgres/.pg_service.conf
         healthcheck:
             test: ["CMD", "python", "scripts/healthcheck.py"]
             interval: 30s
@@ -125,6 +115,12 @@ volumes:
     ghost_data:
 
 secrets:
+    DJANGO_SECRET_KEY:
+        external: true
+    GHOST_INTERNAL_URL:
+        external: true
+    PLAUSIBLE_SCRIPT_URL:
+        external: true
     POSTGRES_DB:
         external: true
     POSTGRES_HOST:
