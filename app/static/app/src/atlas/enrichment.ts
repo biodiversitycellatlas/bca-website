@@ -1,5 +1,5 @@
 /**
- * GO enrichment analysis page.
+ * Functional enrichment analysis page (GO terms and Pfam domains).
  */
 
 import $ from "jquery";

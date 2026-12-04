@@ -71,7 +71,7 @@ class BaseAtlasView(TemplateView):
                 "tooltip": "Visualise gene and ortholog expression",
             },
             {
-                "name": "Gene ontology",
+                "name": "Functional enrichment",
                 "icon": "arrow-trend-up",
                 "url_view": "atlas_enrichment",
                 "tooltip": "Analyze GO and Pfam enrichment",
@@ -292,7 +292,7 @@ class AtlasGeneModuleView(BaseAtlasView):
 
 
 class AtlasEnrichmentView(BaseAtlasView):
-    """Gene ontology enrichment page for a specific dataset."""
+    """Functional enrichment page (GO terms and Pfam domains) for a specific dataset."""
 
     template_name = "app/atlas/enrichment.html"
 
