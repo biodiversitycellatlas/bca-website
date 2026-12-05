@@ -13,11 +13,11 @@
               content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="apple-mobile-web-app-title" content="BCA" />
 
-        <!-- External CSS libraries -->
+        <!-- Load JS and CSS assets -->
         {% load static %}
+        <script src="{% static 'rest/dist/elements/web-components.min.js' %}"></script>
+        <link rel="stylesheet" href="{% static 'rest/dist/elements/styles.min.css' %}">
         <link rel="stylesheet" href="{% static 'app/dist/index.css' %}">
-
-        <!-- Custom CSS -->
         <link rel="stylesheet" href="{% static 'app/dist/styles/base.css' %}">
         <link rel="stylesheet" href="{% static 'rest/dist/styles.css' %}">
 
@@ -26,21 +26,7 @@
         {# Plausible Tracking Snippet #}
         {% include "tracking.html" %}
     </head>
-    <body data-elements-version="{{ elements_version }}">
-        <div id="docs-fallback"
-             hidden
-             style="max-width: 40rem; margin: 3rem auto; padding: 0 1rem; font-family: system-ui, sans-serif">
-            <p>
-                <strong>API documentation is temporarily unavailable.</strong>
-                The documentation interface could not be loaded.
-            </p>
-            <p>
-                The raw OpenAPI schema is available at
-                <a href="{{ schema_url }}?format=json">{{ schema_url }}?format=json</a>.
-            </p>
-        </div>
+    <body>
         <elements-api apiDescriptionUrl="{{ schema_url }}" router="hash" layout="responsive" hideSchemas="true" logo="{% static 'app/images/favicons/favicon.svg' %}" />
-        {# Loads the pinned Stoplight Elements bundle with CDN fallback #}
-        <script src="{% static 'rest/dist/elements.js' %}"></script>
     </body>
 </html>

@@ -28,7 +28,6 @@ class SpectacularElementsView(APIView):
     url = None
     template_name = "rest/elements.html"
     title = spectacular_settings.TITLE
-    elements_version = "9.0"
 
     @extend_schema(exclude=True)
     def get(self, request, *args, **kwargs):
@@ -36,7 +35,6 @@ class SpectacularElementsView(APIView):
             data={
                 "title": self.title,
                 "schema_url": self._get_schema_url(request),
-                "elements_version": self.elements_version,
             },
             template_name=self.template_name,
         )
