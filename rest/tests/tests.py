@@ -42,6 +42,18 @@ class SchemaTests(APITestCase):
         format_param = next(p for p in params if p["name"] == "format")
         assert format_param["description"] == "Response format."
 
+    def test_elements_page_uses_self_hosted_loader(self):
+        from rest.schema import SpectacularElementsView
+
+        response = self.client.get("/api/v1/schema/")
+        assert response.status_code == status.HTTP_200_OK
+        html = response.content.decode()
+        assert "rest/dist/elements.js" in html
+        assert "unpkg.com" not in html
+        assert "jsdelivr.net" not in html
+        assert f'data-elements-version="{SpectacularElementsView.elements_version}"' in html
+        assert "docs-fallback" in html
+
 
 class SpeciesTests(APITestCase):
     """Test Species Endpoint"""

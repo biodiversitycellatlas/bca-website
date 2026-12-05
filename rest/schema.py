@@ -28,15 +28,15 @@ class SpectacularElementsView(APIView):
     url = None
     template_name = "rest/elements.html"
     title = spectacular_settings.TITLE
+    elements_version = "9.0"
 
     @extend_schema(exclude=True)
     def get(self, request, *args, **kwargs):
         return Response(
             data={
                 "title": self.title,
-                "js_dist": "https://unpkg.com/@stoplight/elements/web-components.min.js",
-                "css_dist": "https://unpkg.com/@stoplight/elements/styles.min.css",
                 "schema_url": self._get_schema_url(request),
+                "elements_version": self.elements_version,
             },
             template_name=self.template_name,
         )
