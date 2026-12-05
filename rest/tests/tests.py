@@ -42,6 +42,14 @@ class SchemaTests(APITestCase):
         format_param = next(p for p in params if p["name"] == "format")
         assert format_param["description"] == "Response format."
 
+    def test_elements_page_serves_self_hosted_bundle(self):
+        response = self.client.get("/api/v1/schema/")
+        assert response.status_code == status.HTTP_200_OK
+        html = response.content.decode()
+
+        assert "web-components.min.js" in html
+        assert "styles.min.css" in html
+
 
 class SpeciesTests(APITestCase):
     """Test Species Endpoint"""
