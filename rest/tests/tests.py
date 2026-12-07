@@ -43,7 +43,7 @@ class SchemaTests(APITestCase):
         assert format_param["description"] == "Response format."
 
     def test_elements_page_serves_self_hosted_bundle(self):
-        response = self.client.get("/api/v1/schema/")
+        response = self.client.get("/api/v1/")
         assert response.status_code == status.HTTP_200_OK
         html = response.content.decode()
 
