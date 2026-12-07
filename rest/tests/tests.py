@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from app.models import (
+    Analysis,
     CellTypeTree,
     CellTypeTreeNode,
     CellTypeTreeNodeMarker,
@@ -28,6 +29,7 @@ from app.models import (
     SingleCell,
     Species,
     SpeciesFile,
+    Tool,
 )
 
 
@@ -189,9 +191,8 @@ class DatasetTests(APITestCase):
         dataset.release = "beta"
         dataset.save()
 
-        db_version = DBVersion.objects.create(version="2026.11.25", description="Test database")
-        version = dataset.versions.create(db_version=db_version, description="Initial data", metadata={"cells": 1000})
-        version.tools.create(name="bca_preprocessing", version="0.2.0")
+        db_version = DBVersion.objects.create(version="v26.11.25", description="Test database")
+        dataset.versions.create(db_version=db_version, description="Initial data", metadata={"cells": 1000})
 
         response = self.client.get("/api/v1/datasets/mouse-dmouse/", format="json")
         dataset = dict(response.data)
@@ -202,9 +203,8 @@ class DatasetTests(APITestCase):
         assert serialized_version["dataset"] == "mouse-dmouse"
         assert serialized_version["description"] == "Initial data"
         assert serialized_version["metadata"] == {"cells": 1000}
-        assert serialized_version["db_version"]["version"] == "2026.11.25"
+        assert serialized_version["db_version"]["version"] == "v26.11.25"
         assert serialized_version["db_version"]["description"] == "Test database"
-        assert serialized_version["tools"] == [{"name": "bca_preprocessing", "version": "0.2.0"}]
         assert serialized_version["created"]
 
 
@@ -218,13 +218,18 @@ class DatasetVersionTests(APITestCase):
         cls.adult_mouse = mouse.datasets.create(name="adult")
         rat.datasets.create(name="adult")
 
-        db_version = DBVersion.objects.create(version="2026.11.25", description="Test database")
+        db_version = DBVersion.objects.create(version="v26.11.25", description="Test database")
         cls.version = cls.adult_mouse.versions.create(
-            db_version=db_version, description="First ingestion", metadata={"cells": 1000}
+            db_version=db_version, version="2.0", description="First ingestion", metadata={"cells": 1000}
         )
-        cls.version.tools.create(name="bca_preprocessing", version="0.2.0")
 
     def test_retrieve(self):
+        # An analysis run against this dataset version, produced by a tool
+        tool = Tool.objects.create(tool="broccoli", version="2.5.0")
+        analysis = Analysis.objects.create(category="orthology", db_version=self.version.db_version)
+        analysis.dataset_versions.add(self.version)
+        analysis.tools.add(tool)
+
         response = self.client.get(f"/api/v1/dataset_versions/?dataset={self.adult_mouse.slug}", format="json")
         results = response.data["results"]
         assert response.status_code == status.HTTP_200_OK
@@ -232,11 +237,22 @@ class DatasetVersionTests(APITestCase):
 
         version = results[0]
         assert version["dataset"] == self.adult_mouse.slug
+        assert version["version"] == "2.0"
         assert version["description"] == "First ingestion"
         assert version["metadata"] == {"cells": 1000}
-        assert version["db_version"]["version"] == "2026.11.25"
-        assert version["tools"] == [{"name": "bca_preprocessing", "version": "0.2.0"}]
+        assert version["db_version"]["version"] == "v26.11.25"
         assert version["created"]
+
+        # Nested analyses (and their tools) are exposed on the dataset version
+        assert len(version["analyses"]) == 1
+        serialized_analysis = version["analyses"][0]
+        assert serialized_analysis["category"] == "orthology"
+        assert serialized_analysis["db_version"]["version"] == "v26.11.25"
+        assert len(serialized_analysis["tools"]) == 1
+        serialized_tool = serialized_analysis["tools"][0]
+        assert serialized_tool["tool"] == "broccoli"
+        assert serialized_tool["version"] == "2.5.0"
+        assert serialized_tool["pipeline"] is None
 
     def test_retrieve_missing_dataset_filter(self):
         response = self.client.get("/api/v1/dataset_versions/", format="json")
