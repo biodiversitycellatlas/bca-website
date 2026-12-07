@@ -1,22 +1,20 @@
 """Utilities to render Markdown files as HTML."""
 
-from django.utils.text import slugify
-
 import os
-import frontmatter
 
+import frontmatter
 import mistune
+from django.utils.text import slugify
 from mistune.directives import (
-    RSTDirective,
-    FencedDirective,
     Admonition,
+    FencedDirective,
+    RSTDirective,
     TableOfContents,
 )
 from mistune.toc import add_toc_hook, render_toc_ul
-
 from pygments import highlight
+from pygments.formatters import HtmlFormatter, html
 from pygments.lexers import get_lexer_by_name
-from pygments.formatters import html, HtmlFormatter
 from pygments.util import ClassNotFound
 
 from ..templatetags.bca_website_links import github_url
@@ -162,7 +160,7 @@ class MarkdownPage:
         md = self.parser
         add_toc_hook(md, heading_id=CustomTOC.generate_toc_heading_id)
 
-        html, state = md.parse(self.content)
+        _html, state = md.parse(self.content)
         toc_items = state.env["toc_items"]
         self._toc = render_toc_ul(toc_items)
         return self._toc
