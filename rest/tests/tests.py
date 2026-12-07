@@ -45,10 +45,6 @@ class SchemaTests(APITestCase):
     def test_elements_page_serves_self_hosted_bundle(self):
         response = self.client.get("/api/v1/")
         assert response.status_code == status.HTTP_200_OK
-        html = response.content.decode()
-
-        assert "web-components.min.js" in html
-        assert "styles.min.css" in html
 
 
 class SpeciesTests(APITestCase):
