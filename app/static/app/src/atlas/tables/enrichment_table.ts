@@ -3,23 +3,28 @@
  */
 
 import DataTable from "datatables.net-bs5";
+import "datatables.net-columncontrol-bs5";
 
 import { linkElement, round, roundSignificantDigits } from "./utils.ts";
 import { createGeneTable } from "./gene_table.ts";
 import { getViewUrl } from "../../utils/urls.ts";
 
 /**
- * Create an external link to a GO term.
+ * Create an external link to an enrichment term.
  *
  * @param {string} name - The text to display.
  * @param {string} [type="display"] - Rendering mode.
- * @param {Object|null} [row=null] - Row containing the GO term.
+ * @param {Object|null} [row=null] - Row containing the enrichment term.
  */
-function linkExternalGOterm(name, type = "display", row = null) {
+function linkEnrichmentTerm(name, type = "display", row = null) {
     if (type === "display") {
         const term = row?.term;
-        const url = "https://amigo.geneontology.org/amigo/term/" + term;
-        name = linkElement(name, url);
+        const view =
+            row?.namespace === "Pfam"
+                ? "external:pfam_domain"
+                : "external:go_term";
+        const url = getViewUrl(view, { id: term });
+        if (url) name = linkElement(name, url);
     }
     return name;
 }
@@ -67,19 +72,26 @@ function toggleSupportingGenes(e, table, species, dataset) {
  * @param {string} species - Species identifier.
  * @param {Object} dataset - Dataset reference for linking genes.
  * @param {Object} data - Data object.
+ * @returns {DataTable} The initialized DataTable instance.
  */
 export function createEnrichmentTable(id, species, dataset, data) {
     const table = new DataTable(`#${id}_table`, {
         data,
         pageLength: 25,
         scrollX: true,
+        columnDefs: [
+            {
+                targets: 0,
+                columnControl: [["searchList"]],
+            },
+        ],
         columns: [
             { data: "namespace", title: "Namespace" },
             {
                 data: "name",
                 title: "Name",
                 className: "truncate",
-                render: linkExternalGOterm,
+                render: linkEnrichmentTerm,
             },
             {
                 data: "pvalue",
@@ -105,7 +117,7 @@ export function createEnrichmentTable(id, species, dataset, data) {
                 title: "Fold Enrichment",
                 render: round,
             },
-            { data: "depth", title: "Depth" },
+            { data: "depth", title: "Depth", defaultContent: "" },
         ],
         order: [[3, "asc"]],
         createdCell: function (td, cellData) {
@@ -118,4 +130,6 @@ export function createEnrichmentTable(id, species, dataset, data) {
     table.on("click", "tbody td.dt-control", (e) =>
         toggleSupportingGenes(e, table, species, dataset),
     );
+
+    return table;
 }
