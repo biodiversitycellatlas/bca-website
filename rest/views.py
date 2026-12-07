@@ -1119,7 +1119,9 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
         pfam_results = pfam_service.run(genes, sort=True)
 
         go_serializer = serializers.GOEnrichmentResultSerializer(go_results, many=True, context={"obsolete": obsolete})
-        pfam_serializer = serializers.EnrichmentResultSerializer(pfam_results, many=True, context={"obsolete": obsolete})
+        pfam_serializer = serializers.EnrichmentResultSerializer(
+            pfam_results, many=True, context={"obsolete": obsolete}
+        )
 
         # Merge results and sort by FDR to show the most significant first (as in the UI)
         results = sorted(go_serializer.data + pfam_serializer.data, key=lambda r: r["qvalue"])

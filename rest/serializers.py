@@ -1223,7 +1223,6 @@ class GOEnrichmentResultSerializer(EnrichmentResultSerializer):
         return data
 
 
-
 class ExpressionConservationSerializer(serializers.ModelSerializer):
     """Serializer for ortholog expression conservation."""
 

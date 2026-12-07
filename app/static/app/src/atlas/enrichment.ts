@@ -103,7 +103,12 @@ function initEnrichmentExport(dataset) {
  */
 function escapeCell(value, delimiter) {
     const text = value === null || value === undefined ? "" : String(value);
-    if (text.includes(delimiter) || text.includes('"') || text.includes("\r") || text.includes("\n")) {
+    if (
+        text.includes(delimiter) ||
+        text.includes('"') ||
+        text.includes("\r") ||
+        text.includes("\n")
+    ) {
         return `"${text.replaceAll('"', '""')}"`;
     }
     return text;
@@ -121,8 +126,11 @@ function escapeCell(value, delimiter) {
 function toDelimited(rows, delimiter, fields) {
     const lines = [fields.join(delimiter)];
     for (const row of rows) {
-        const values = fields.map((f) => (row[f] === null || row[f] === undefined ? "" : String(row[f])));
-        const escaped = delimiter === "," ? values.map((v) => escapeCell(v, ",")) : values;
+        const values = fields.map((f) =>
+            row[f] === null || row[f] === undefined ? "" : String(row[f]),
+        );
+        const escaped =
+            delimiter === "," ? values.map((v) => escapeCell(v, ",")) : values;
         lines.push(escaped.join(delimiter));
     }
     return lines.join("\n");
