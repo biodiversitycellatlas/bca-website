@@ -47,7 +47,7 @@ dependencies = [
     "django-filter==26.2",
     "drf-spectacular==0.30.0",
     "drf-orjson-renderer==1.8.0",
-    # GO enrichment
+    # GO and Pfam enrichment
     "GOATOOLS==1.6.9",
     "scikit-learn==1.9.1",
     # Monitoring
