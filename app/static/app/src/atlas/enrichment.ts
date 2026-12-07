@@ -190,6 +190,9 @@ export function prepareEnrichmentResults(species, dataset, genes) {
         })
         .catch((err) => {
             console.error("Error loading enrichment data:", err);
-            showMessage("enrichment_plots", `Enrichment analysis failed: ${err.detail ?? err}`);
+            showMessage(
+                "enrichment_plots",
+                `Enrichment analysis failed: ${err.detail ?? err}`,
+            );
         });
 }
