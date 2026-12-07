@@ -5,6 +5,27 @@ services:
             target: prod
             args:
                 DJANGO_DEPENDENCIES: .
+        cap_drop:
+            - ALL
+        cap_add:
+            - NET_BIND_SERVICE
+        security_opt:
+            - no-new-privileges
+        memswap_limit: 11g
+        deploy:
+            resources:
+                limits:
+                    memory: 7g
+                    cpus: 4
+                    pids: 2500
+                reservations:
+                    cpus: 2
+                    memory: 4g
+        ulimits:
+            core: 0
+            nofile: 60000
+            nproc: 2500
+
     nginx:
         # Build a thin extension of the DHI nginx image that bundles curl and
         # the vendored nginx-ultimate-bad-bot-blocker configs. Image name is
