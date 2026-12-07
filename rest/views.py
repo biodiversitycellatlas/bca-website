@@ -355,7 +355,24 @@ class OrthologViewSet(BaseReadOnlyModelViewSet):
     filterset_class = filters.OrthologFilter
 
 
-@extend_schema(summary="List metacell similarity scores", tags=["Cross-species"])
+@extend_schema(
+    summary="List metacell similarity scores",
+    tags=["Cross-species"],
+    parameters=[
+        OpenApiParameter(
+            "dataset",
+            str,
+            description="The <a href='#/operations/datasets_list'>dataset's slug</a>.",
+            required=True,
+        ),
+        OpenApiParameter(
+            "dataset2",
+            str,
+            description="The <a href='#/operations/datasets_list'>dataset's slug</a> of the second metacell type.",
+            required=True,
+        ),
+    ],
+)
 class MetacellTypeSimilarityViewSet(BaseReadOnlyModelViewSet):
     """List metacell similarity scores between cell types of different datasets."""
 
@@ -1011,11 +1028,22 @@ class AlignViewSet(viewsets.ViewSet):
 
 
 @extend_schema(
-    summary="Analyze GO enrichment",
-    tags=["Gene ontology"],
+    summary="Analyze functional enrichment",
+    tags=["Functional enrichment"],
     description=f"""
-Perform **Gene Ontology (GO) enrichment analysis** on a set of genes
-using [GOATOOLS {settings.GOATOOLS_VERSION}](https://github.com/tanghaibao/goatools).
+Perform **functional enrichment analysis** on a set of genes: tests whether
+Gene Ontology (GO) terms or Pfam domains are enriched or depleted in the query
+relative to the background.
+
+Both tests use a hypergeometric model with Bonferroni correction, via
+[GOATOOLS {settings.GOATOOLS_VERSION}](https://github.com/tanghaibao/goatools).
+Results are returned as a single list sorted by FDR (q-value). Each row's
+`namespace` field identifies the source:
+
+- `BP`: biological process (GO term)
+- `CC`: cellular component (GO term)
+- `MF`: molecular function (GO term)
+- `Pfam`: Pfam protein domain
 
 Background genes are derived from all the genes in the selected dataset's metacell gene expression.
 
@@ -1027,7 +1055,6 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
     """Perform enrichment analysis."""
 
     queryset = models.Gene.objects.all()
-    serializer_class = serializers.EnrichmentAnalysisResponseSerializer
     pagination_class = None
 
     def _prepare_gene_query(self, dataset, genes):
@@ -1050,7 +1077,7 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
     @extend_schema(
         request=serializers.EnrichmentAnalysisRequestSerializer,
         operation_id="enrichment_post",
-        responses={200: serializers.EnrichmentAnalysisResponseSerializer(many=True)},
+        responses={200: serializers.GOEnrichmentResultSerializer(many=True)},
     )
     def create(self, request, *args, **kwargs):
         input_serializer = serializers.EnrichmentAnalysisRequestSerializer(data=request.data)
@@ -1066,16 +1093,39 @@ class EnrichmentAnalysisViewSet(viewsets.ViewSet):
 
         obsolete = validated["obsolete"] or False
 
-        go_obo = models.GlobalFile.objects.get(type="go-basic-obo").file.path
-        emapper = dataset.species.files.get(type="eggnog-mapper").file.path
+        # Read OBO and functional annotation
+        go_obo_file = models.GlobalFile.objects.filter(type="go-basic-obo").first()
+        if go_obo_file is None:
+            raise NotFound(detail="No GO OBO file available")
+        go_obo = go_obo_file.file.path
 
-        service = services.GeneOntologyEnrichmentService(
-            go_obo, emapper, background, qvalue=qvalue, methods=["bonferroni"], load_obsolete=obsolete
+        functional_annotation_file = dataset.files.filter(type="functional-annotation").first()
+        if functional_annotation_file is None:
+            raise NotFound(detail=f"No functional annotation found for {dataset.get_label()}")
+        functional_annotation = functional_annotation_file.file.path
+        gene2go, gene2pfam = services.read_functional_annotations(functional_annotation)
+
+        go_service = services.GeneOntologyEnrichmentService(
+            go_obo,
+            gene2go=gene2go,
+            background_genes=background,
+            qvalue=qvalue,
+            methods=["bonferroni"],
+            load_obsolete=obsolete,
         )
-        results = service.run(genes, sort=True)
+        go_results = go_service.run(genes, sort=True)
 
-        serializer = self.serializer_class(results, many=True, context={"obsolete": obsolete})
-        return Response(serializer.data)
+        pfam_service = services.PfamEnrichmentService(gene2pfam=gene2pfam, background_genes=background, qvalue=qvalue)
+        pfam_results = pfam_service.run(genes, sort=True)
+
+        go_serializer = serializers.GOEnrichmentResultSerializer(go_results, many=True, context={"obsolete": obsolete})
+        pfam_serializer = serializers.EnrichmentResultSerializer(
+            pfam_results, many=True, context={"obsolete": obsolete}
+        )
+
+        # Merge results and sort by FDR to show the most significant first (as in the UI)
+        results = sorted(go_serializer.data + pfam_serializer.data, key=lambda r: r["qvalue"])
+        return Response(results)
 
 
 @extend_schema(summary="List expression conservation scores", tags=["Cross-species", "Gene"])

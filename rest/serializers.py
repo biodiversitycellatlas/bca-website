@@ -1132,27 +1132,22 @@ class EnrichmentAnalysisRequestSerializer(serializers.Serializer):
     )
 
 
-class EnrichmentAnalysisResponseSerializer(serializers.Serializer):
-    """Serializer for GO enrichment analysis response."""
+class EnrichmentResultSerializer(serializers.Serializer):
+    """Serializer for a functional enrichment result."""
 
     namespace = serializers.CharField(
-        help_text="`BP` for biological process, `MF` for molecular function, `CC` for cellular component.", source="NS"
+        help_text=(
+            "Ontology namespace of the result:\n"
+            "- `BP`: biological process (GO term)\n"
+            "- `CC`: cellular component (GO term)\n"
+            "- `MF`: molecular function (GO term)\n"
+            "- `Pfam`: Pfam protein domain"
+        ),
+        source="NS",
     )
     term = serializers.CharField(help_text="Term ID.", source="GO")
     name = serializers.CharField(help_text="Term name.")
     fold_enrichment = serializers.FloatField(help_text="Fold enrichment: >1 indicates enrichment, <1 depletion.")
-
-    depth = serializers.IntegerField(
-        help_text="Hierarchy depth: higher for more specific terms.", source="goterm.depth"
-    )
-    is_obsolete = serializers.BooleanField(
-        source="goterm.is_obsolete",
-        required=False,
-        help_text=(
-            "Whether the term is obsolete."
-            "Obsolete terms are excluded from the analysis by default unless `obsolete = true`."
-        ),
-    )
 
     pvalue = serializers.FloatField(help_text="Statistical significance (uncorrected).", source="p_uncorrected")
     qvalue = serializers.FloatField(help_text="Statistical significance (Bonferroni).", source="get_pvalue")
@@ -1168,16 +1163,6 @@ class EnrichmentAnalysisResponseSerializer(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Name of input genes associated with the term.",
         source="study_items",
-    )
-
-    similarity_coords = serializers.ListField(
-        child=serializers.FloatField(),
-        help_text=(
-            "GO term semantic similarity coordinates. "
-            "Computed from a distance matrix of pairwise GO term similarities. "
-            "The matrix is transformed using MDS (Multi-Dimensional Scaling)."
-        ),
-        source="semantic_sim_coords",
     )
 
     def _get_ratio(self, obj):
@@ -1200,10 +1185,38 @@ class EnrichmentAnalysisResponseSerializer(serializers.Serializer):
     def get_background_count(self, obj) -> int:
         return self._get_ratio(obj)["pop"][1]
 
+
+class GOEnrichmentResultSerializer(EnrichmentResultSerializer):
+    """Serializer for a GO term enrichment result."""
+
+    depth = serializers.SerializerMethodField(help_text="Hierarchy depth: higher for more specific terms.")
+    is_obsolete = serializers.SerializerMethodField(
+        help_text=(
+            "Whether the term is obsolete."
+            "Obsolete terms are excluded from the analysis by default unless `obsolete = true`."
+        ),
+    )
+    similarity_coords = serializers.SerializerMethodField(
+        help_text=(
+            "GO term semantic similarity coordinates. "
+            "Computed from a distance matrix of pairwise GO term similarities. "
+            "The matrix is transformed using MDS (Multi-Dimensional Scaling)."
+        ),
+    )
+
+    def get_depth(self, obj) -> int | None:
+        return getattr(obj.goterm, "depth", None)
+
+    def get_is_obsolete(self, obj) -> bool | None:
+        return getattr(obj.goterm, "is_obsolete", None)
+
+    def get_similarity_coords(self, obj) -> list[float] | None:
+        return getattr(obj, "semantic_sim_coords", None)
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
 
-        # Avoid showing obsolete if not loading obsolete terms
+        # Avoid showing is_obsolete if not loading obsolete terms
         if not self.context.get("obsolete"):
             data.pop("is_obsolete", None)
 
