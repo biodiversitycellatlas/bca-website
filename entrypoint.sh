@@ -25,7 +25,7 @@ fi
 # Collect all Django static files
 mkdir -p static
 chmod go+rx static # Fix permissions for nginx when creating this folder in Django
-python manage.py collectstatic --noinput
+python manage.py collectstatic --noinput --clear
 
 # Deploy Django app
 if [ "${ENVIRONMENT:-}" = "prod" ]; then
