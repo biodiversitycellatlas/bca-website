@@ -342,6 +342,7 @@ class DocumentationView(TemplateView):
             context["metadata"] = md.metadata
             context["pygments_css"] = md.get_pygment_css()
             context["action_links"] = md.get_action_links()
+            context["markdown_file"] = file_path
         else:
             raise Http404()
 
