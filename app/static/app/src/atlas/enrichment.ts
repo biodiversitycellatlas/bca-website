@@ -187,6 +187,7 @@ export function prepareEnrichmentResults(species, dataset, genes) {
     })
         .then((res) => res.json())
         .then((data) => {
+            // Throw data if it contains detail (server message from API errors)
             if (data.detail) throw data;
             const results = data;
             const go = results.filter((row) => row.namespace !== "Pfam");
