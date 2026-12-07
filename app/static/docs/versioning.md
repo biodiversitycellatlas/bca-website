@@ -91,6 +91,47 @@ archiving.
 | `Analysis`       | One run of a command, script or pipeline | Records the `category` (e.g. orthology, phylogeny, metacell similarity), pins snapshot, dataset versions, tools, and parameters at runtime. New analysis should be new entries. |
 | `Tool`           | Versioned tool, script or pipeline       | Referenced by analyses by name and version (a new version is a new entry); a workflow's tools can group under a single tool (pipeline).                                         |
 
+```mermaid
+erDiagram
+    DBVersion {
+        version string
+        description text
+        commit string
+        created datetime
+    }
+    Dataset {
+        species Species
+        name string
+        description text
+        release string
+    }
+    DatasetVersion {
+        version string
+        description text
+        metadata json
+        db_version DBVersion
+    }
+    Analysis {
+        category string
+        description text
+        metadata json
+        dataset_versions DatasetVersion
+        db_version DBVersion
+    }
+    Tool {
+        tool string
+        version string
+        url url
+        pipeline Tool
+    }
+
+    DBVersion ||--o{ DatasetVersion : "releases"
+    Dataset ||--o{ DatasetVersion : "has versions"
+    Analysis }o--o{ DatasetVersion : "computed from"
+    DBVersion ||--o{ Analysis : "records"
+    Tool ||--o{ Analysis : "used by"
+```
+
 ### Versioning example
 
 A release can therefore contain datasets processed using different
@@ -120,6 +161,38 @@ versions it was computed from:
 In this example, gene modules have been recalculated, adding new entries
 associated with the new dataset version 2.2. The cross-species analysis was
 later run on this new version.
+
+```mermaid
+gantt
+    title Versioning example
+    dateFormat YYYY-MM-DD
+    axisFormat %Y-%m
+    todayMarker off
+
+    section Database
+    v26.10.06 - SAMAP with 3 species  :crit, milestone, v1, 2026-10-06, 0d
+    v26.11.23 - deprecate H. vulgaris :crit, milestone, v2, 2026-11-23, 0d
+    v26.12.15 - N. vectensis 2.1      :crit, milestone, v3, 2026-12-15, 0d
+    v27.03.10 - N. vectensis 2.2      :crit, milestone, v4, 2027-03-10, 0d
+    v27.05.10 - SAMAP with 2 species  :crit, milestone, v5, 2027-05-10, 0d
+
+    section Datasets
+    N. vectensis 2.0             :done, d20, 2026-10-06, 2026-12-15
+
+    N. vectensis 2.1             :done, d21, 2026-12-15, 2027-03-10
+    metacell                     :milestone, m2, 2026-12-15, 0d
+    gene modules                 :milestone, m3, 2026-12-15, 0d
+    cell type hierarchy          :milestone, m4, 2026-12-15, 0d
+
+    N. vectensis 2.2             :active, d22, 2027-03-10, 2027-05-10
+    gene modules                 :milestone, m5, 2027-03-10, 0d
+
+    M. leidyi 0.1                :active, ml, 2026-10-06, 2027-05-10
+    SAMAP Cross-species analysis :milestone, m6, 2027-05-10, 0d
+
+    H. vulgaris 1.3              :done, hv, 2026-10-06, 2026-11-23
+    SAMAP Cross-species analysis :milestone, m1, 2026-10-06, 0d
+```
 
 ### Workflow
 

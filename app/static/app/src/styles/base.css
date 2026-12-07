@@ -383,3 +383,14 @@ footer h5 {
 a.text-muted:hover {
     opacity: 0.5;
 }
+
+/* Mermaid diagrams (rendered client-side) */
+
+.mermaid {
+    text-align: center;
+
+    svg {
+        max-width: 100%;
+        height: auto;
+    }
+}

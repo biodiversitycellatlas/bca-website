@@ -436,11 +436,21 @@ class MarkdownRendererTest(TestCase):
         output = renderer.table("<tbody><tr><td>1</td></tr></tbody>")
         assert output == '<table class="table table-sm table-striped">\n<tbody><tr><td>1</td></tr></tbody></table>\n'
 
+    def test_block_code_renders_mermaid(self):
+        renderer = MarkdownRenderer()
+        output = renderer.block_code("graph TD\n    A-->B", info="mermaid")
+        assert output == "<pre class='mermaid'>graph TD\n    A--&gt;B</pre>"
+
+    def test_block_code_escapes_mermaid(self):
+        renderer = MarkdownRenderer()
+        output = renderer.block_code("A-->B<br>", info="mermaid")
+        assert output == "<pre class='mermaid'>A--&gt;B&lt;br&gt;</pre>"
+
 
 class MarkdownPageTest(TestCase):
     """Test Markdown page rendering."""
 
-    def test_renders_tables(self):
+    def test_renders_tables_and_mermaid_blocks(self):
         content = (
             "---\n"
             "title: Test\n"
@@ -451,6 +461,11 @@ class MarkdownPageTest(TestCase):
             "| Column A | Column B |\n"
             "| -------- | -------- |\n"
             "| 1        | 2        |\n"
+            "\n"
+            "```mermaid\n"
+            "graph TD\n"
+            "    A-->B\n"
+            "```\n"
         )
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as file:
             file.write(content)
@@ -458,3 +473,4 @@ class MarkdownPageTest(TestCase):
 
         page = MarkdownPage(file.name)
         assert '<table class="table table-sm table-striped">' in page.html
+        assert "<pre class='mermaid'>graph TD" in page.html
