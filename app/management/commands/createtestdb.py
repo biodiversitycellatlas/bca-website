@@ -16,30 +16,30 @@ from faker import Faker
 
 from app.management.commands import factories
 from app.models import (
-    Species,
     Dataset,
-    Domain,
-    Publication,
-    GeneList,
-    Gene,
-    GeneModuleMembership,
-    Metacell,
-    MetacellEdge,
-    SingleCell,
-    Source,
     DatasetFile,
-    QualityControl,
     DatasetQualityControl,
     DBVersion,
-    MetacellType,
-    MetacellTypeSimilarity,
+    Domain,
+    ExpressionConservation,
+    Gene,
     GeneCorrelation,
+    GeneList,
     GeneModule,
     GeneModuleEigengene,
-    ExpressionConservation,
-    Meta,
-    SpeciesFile,
+    GeneModuleMembership,
     GlobalFile,
+    Meta,
+    Metacell,
+    MetacellEdge,
+    MetacellType,
+    MetacellTypeSimilarity,
+    Publication,
+    QualityControl,
+    SingleCell,
+    Source,
+    Species,
+    SpeciesFile,
 )
 from scripts.tests.build_go_obo import GeneOntologyOboBuilder
 
@@ -396,7 +396,10 @@ class Command(BaseCommand):
 
     def create_diamond_database(self, species, input_file, output_file):
         result = subprocess.run(
-            ["/usr/bin/diamond", "makedb", "--in", input_file, "--db", output_file], capture_output=True, text=True
+            ["/usr/bin/diamond", "makedb", "--in", input_file, "--db", output_file],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if result.returncode == 0:
             self.save_species_file(species, "DIAMOND", output_file)
@@ -414,7 +417,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def save_go_file():
-        builder = GeneOntologyOboBuilder()
+        builder = GeneOntologyOboBuilder(base_dir=settings.MEDIA_ROOT)
         builder.prepare_filtered_go_obo()
         with gzip.open(builder.output_file.with_suffix(".obo.gz"), "rb") as f:
             django_file = DjangoFile(f, name=os.path.basename(builder.output_file))

@@ -556,7 +556,6 @@ class SpeciesFile(FileMixin):
     file_types = {
         "Proteome": "Proteome",
         "DIAMOND": "DIAMOND database",
-        "eggnog-mapper": "eggNOG-mapper functional annotation",
     }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 
@@ -575,7 +574,10 @@ class DatasetFile(FileMixin):
     """File model for a Dataset."""
 
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="files")
-    file_types = {"singlecell_umifrac": "singlecell_umifrac"}
+    file_types = {
+        "singlecell_umifrac": "singlecell_umifrac",
+        "functional-annotation": "Functional annotation",
+    }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 
     @property
