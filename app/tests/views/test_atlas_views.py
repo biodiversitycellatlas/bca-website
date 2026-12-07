@@ -129,6 +129,14 @@ class AtlasModuleViewTest(DataTestCase):
         assert "Module activity" in response.content.decode()
 
 
+class AtlasEnrichmentViewTest(DataTestCase):
+    def test_enrichment(self):
+        response = self.client.get(f"/atlas/{self.adult_mouse.slug}/enrichment/")
+        assert response.status_code == 200
+        assert response.context["pfam_source"].name == "Pfam"
+        assert response.context["go_source"].name == "AmiGO"
+
+
 class AtlasMarkersViewTest(DataTestCase):
     def test_gene_markers(self):
         response = self.client.get(f"/atlas/{self.adult_mouse.slug}/markers/")

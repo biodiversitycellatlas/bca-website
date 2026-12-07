@@ -2,10 +2,10 @@
 
 import tempfile
 
-from django.test import TestCase, Client, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
 
-from app.models import Species, Domain, GeneList, Orthogroup, Source
+from app.models import Domain, GeneList, Orthogroup, Source, Species
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -31,6 +31,11 @@ class DataTestCase(TestCase):
             name="Pfam",
             url="https://www.ebi.ac.uk/interpro/",
             query_url="https://www.ebi.ac.uk/interpro/entry/pfam/{{id}}",
+        )
+        cls.amigo = Source.objects.create(
+            name="AmiGO",
+            url="https://amigo.geneontology.org/",
+            query_url="https://amigo.geneontology.org/amigo/term/{{id}}",
         )
 
         # Add protein domains
@@ -60,7 +65,7 @@ class DataTestCase(TestCase):
     @classmethod
     def setup_fasta(cls):
         # Add FASTA file
-        fasta_demo = ">Brca1\nMACDEFGHIK\nLMNPQRSTVW\n>Brca2\nMACDEFGHIK\n".encode("utf-8")
+        fasta_demo = b">Brca1\nMACDEFGHIK\nLMNPQRSTVW\n>Brca2\nMACDEFGHIK\n"
         cls.mouse_fasta = cls.mouse.files.create(type="Proteome", file=SimpleUploadedFile("demo.fasta", fasta_demo))
 
     @classmethod
