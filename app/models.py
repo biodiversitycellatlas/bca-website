@@ -367,7 +367,7 @@ class Dataset(AutoSlugMixin, ImageSourceMixin, HtmlLinkMixin):
         return self.release in ("private", "beta")
 
     @property
-    def version(self):
+    def current_version(self):
         """Return the most recent dataset version."""
         return self.versions.first()
 
@@ -432,6 +432,9 @@ class DatasetVersion(models.Model):
     """Dataset version history."""
 
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="versions")
+    version = models.CharField(
+        max_length=50, blank=True, null=True, default=None, help_text="Dataset version, e.g. 2.2."
+    )
     db_version = models.ForeignKey(
         "DBVersion", on_delete=models.SET_NULL, null=True, help_text="Associated version of the database."
     )
@@ -450,21 +453,81 @@ class DatasetVersion(models.Model):
         return f"{self.dataset.slug} - version {self.created:%Y-%m-%d}"
 
 
-class DatasetVersionTool(models.Model):
-    """Tool that contributed to a dataset version (an ingestion uses a pipeline of tools)."""
+class Tool(models.Model):
+    """Tool catalog entry, including pipelines."""
 
-    dataset_version = models.ForeignKey(DatasetVersion, on_delete=models.CASCADE, related_name="tools")
-    name = models.CharField(max_length=255, help_text="Tool name.")
-    version = models.CharField(max_length=50, blank=True, help_text="Version of the tool.")
+    tool = models.CharField(max_length=255, help_text="Tool name.")
+    version = models.CharField(max_length=50, blank=True, help_text="Tool version.")
+    url = models.URLField(blank=True, help_text="URL of the tool.")
+    publications = models.ManyToManyField(
+        Publication, blank=True, related_name="tools", help_text="Publications associated with the tool."
+    )
+    description = models.TextField(blank=True, help_text="Tool description.")
+    notes = models.TextField(blank=True, help_text="Notes.")
+    pipeline = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tools",
+        help_text="Associated pipeline.",
+    )
 
     class Meta:
         """Meta options."""
 
-        unique_together = ["dataset_version", "name"]
+        constraints = [models.UniqueConstraint(fields=["tool", "version"], name="unique_tool_name_version")]
+        ordering = ["tool"]
 
     def __str__(self):
         """String representation."""
-        return f"{self.name} {self.version}".strip()
+        return f"{self.tool} {self.version}".strip()
+
+
+class Analysis(models.Model):
+    """Analysis run."""
+
+    categories = {
+        "orthology": "Orthology",
+        "phylogeny": "Phylogeny",
+        "cross_species": "Cross-species",
+        "gene_modules": "Gene modules",
+        "expression_conservation": "Expression conservation",
+        "metacell_similarity": "Metacell type similarity",
+        "other": "Other",
+    }
+    category = models.CharField(max_length=50, choices=categories, help_text="Analysis category.")
+    description = models.TextField(blank=True, help_text="Analysis description.")
+    notes = models.TextField(blank=True, help_text="Notes.")
+    metadata = models.JSONField(default=dict, blank=True, help_text="Analysis metadata (such as parameters).")
+    dataset_versions = models.ManyToManyField(
+        DatasetVersion, blank=True, related_name="analyses", help_text="Associated dataset versions."
+    )
+    db_version = models.ForeignKey(
+        "DBVersion",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text="Database snapshot the analysis ran against.",
+    )
+    tools = models.ManyToManyField(Tool, blank=True, related_name="analyses")
+    created = models.DateTimeField(auto_now_add=True, help_text="Timestamp when the analysis was created.")
+
+    class Meta:
+        """Meta options."""
+
+        ordering = ["-created"]
+
+    def get_label(self):
+        """Return analysis label."""
+        if not self.pk:
+            return self.get_category_display()
+        versions = ", ".join(str(dv) for dv in self.dataset_versions.all())
+        return f"{self.get_category_display()}: {versions}" if versions else self.get_category_display()
+
+    def __str__(self):
+        """String representation."""
+        return self.get_label()
 
 
 class QualityControl(models.Model):
@@ -1219,7 +1282,7 @@ class DBVersion(models.Model):
 
     version = models.CharField(max_length=50, null=True, default=None, help_text="e.g., 2026.02.11")
     description = models.TextField(help_text="Notes on changes.")
-    populated_at = models.DateTimeField(auto_now_add=True, help_text="Timestamp of when the data was added.")
+    created = models.DateTimeField(auto_now_add=True, help_text="Timestamp when the version was created.")
     commit = models.CharField(
         max_length=40, null=True, default=None, help_text="Git commit hash associated with this change."
     )
@@ -1230,7 +1293,7 @@ class DBVersion(models.Model):
 
     class Meta:
         # Orders so the latest version is always first
-        ordering = ["-populated_at"]
+        ordering = ["-created"]
         verbose_name = "Database Version Log"
 
         # Database-level constraint to require either version or git commit hash
