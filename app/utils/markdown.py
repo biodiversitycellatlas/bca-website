@@ -61,6 +61,10 @@ class MarkdownRenderer(mistune.HTMLRenderer):
             attrs += f' title="{title}"'
         return f"<img{attrs}>"
 
+    def table(self, text, **attrs):
+        """Style tables with Bootstrap classes."""
+        return '<table class="table table-sm table-striped">\n' + text + "</table>\n"
+
     def block_code(self, code, info=None):
         """Add syntax highlight in code blocks."""
 
