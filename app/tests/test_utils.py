@@ -467,8 +467,7 @@ class MarkdownPageTest(TestCase):
             "    A-->B\n"
             "```\n"
         )
-        file = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
-        with file:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as file:
             file.write(content)
         self.addCleanup(os.unlink, file.name)
 
