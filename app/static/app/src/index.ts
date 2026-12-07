@@ -21,3 +21,7 @@ import "@fontsource/rubik"; // Rubik typeface
 // Enable tooltips and popovers
 import { enableTooltipsAndPopovers } from "./utils/tooltips.ts";
 enableTooltipsAndPopovers();
+
+// Render Mermaid diagrams
+import mermaid from "mermaid";
+mermaid.initialize({ startOnLoad: true, theme: "neutral" });
