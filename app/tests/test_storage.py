@@ -25,7 +25,9 @@ class JSModuleManifestStorageTest(TestCase):
             "app/index.js": (self.storage, "app/index.js"),
         }
         results = list(self.storage.post_process(paths))
-        renamed = {name: hashed_name for name, hashed_name, processed in results if not isinstance(processed, Exception)}
+        renamed = {
+            name: hashed_name for name, hashed_name, processed in results if not isinstance(processed, Exception)
+        }
 
         # The regular file is hashed
         assert renamed["app/index.js"] != "app/index.js"
