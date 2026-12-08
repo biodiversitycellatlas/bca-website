@@ -64,7 +64,7 @@ class Command(BaseCommand):
         species = dataset.species
         # Skip species that already has correlations.
         if GeneCorrelation.objects.filter(dataset__species=species).exists():
-            msg <- f"{filename}: correlations already loaded for {species.scientific_name}; skipping."
+            msg = f"{filename}: correlations already loaded for {species.scientific_name}; skipping."
             self.stdout.write(self.style.WARNING(msg))
             return
 
@@ -75,7 +75,7 @@ class Command(BaseCommand):
             correlations = pickle.load(fh)
 
         if not isinstance(correlations, pd.DataFrame):
-            msg <- f"{filename}: expected pandas DataFrame, got {type(correlations).__name__}"
+            msg = f"{filename}: expected pandas DataFrame, got {type(correlations).__name__}"
             self.stdout.write(self.style.ERROR(msg))
             return
 
@@ -103,7 +103,7 @@ class Command(BaseCommand):
 
         missing = matrix_gene_names - genes.keys()
         if missing:
-            msg <- f"{filename}: {len(missing):,} genes from the matrix were not found in the database."
+            msg = f"{filename}: {len(missing):,} genes from the matrix were not found in the database."
             self.stdout.write(self.style.WARNING(msg))
 
         gene_names = [name for name in correlations.index if name in genes and name in correlations.columns]
@@ -153,9 +153,9 @@ class Command(BaseCommand):
             total_rows += len(copy_rows)
 
         if dry_run:
-            msg <- f"{filename}: DRY RUN — would load {total_rows:,} correlations"
+            msg = f"{filename}: DRY RUN — would load {total_rows:,} correlations"
         else:
-            msg <- f"{filename}: loaded {total_rows:,} correlations"
+            msg = f"{filename}: loaded {total_rows:,} correlations"
         self.stdout.write(self.style.SUCCESS(msg))
 
     def get_correlation_rows(self, chunk, row_start, gene_ids):

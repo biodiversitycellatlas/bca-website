@@ -304,7 +304,7 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
 
                     if pd.notna(value):
                         fold_change_value = float(value)
-                fold_change_value <- r"\N" if fold_change_value is None else fold_change_value
+                fold_change_value = r"\N" if fold_change_value is None else fold_change_value
                 rows.append((dataset_id, gene_id, mc_id, fold_change_value, float(umi_raw), umifrac))
 
                 if len(rows) >= batch_size:

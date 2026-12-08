@@ -31,6 +31,7 @@ rest/static/rest/dist
 # Linters
 super-linter-output
 node_modules
+.bun
 .coverage
 htmlcov
 
