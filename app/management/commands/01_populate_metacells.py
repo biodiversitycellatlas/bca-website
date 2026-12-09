@@ -5,8 +5,20 @@ from pathlib import Path
 import pandas as pd
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 
-from app.models import CellType, Dataset, Metacell, MetacellType, SingleCell
+from app.models import (
+    CellType,
+    Dataset,
+    GeneModuleEigengene,
+    Metacell,
+    MetacellCount,
+    MetacellEdge,
+    MetacellGeneExpression,
+    MetacellType,
+    MetacellTypeSimilarity,
+    SingleCell,
+)
 
 DEFAULT_COLOR = "#AAAAAA"
 CELL_SUFFIX = ".cell_umap_coordinates.tsv"
@@ -112,10 +124,18 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             if replace:
+                # Clear rows that reference this dataset's metacells / metacell types first
+                MetacellGeneExpression.objects.filter(dataset=dataset).delete()
+                MetacellCount.objects.filter(dataset=dataset).delete()
+                MetacellEdge.objects.filter(dataset=dataset).delete()
+                GeneModuleEigengene.objects.filter(module__dataset=dataset).delete()
+                MetacellTypeSimilarity.objects.filter(
+                    Q(metacelltype__dataset=dataset) | Q(metacelltype2__dataset=dataset)
+                ).delete()
                 SingleCell.objects.filter(dataset=dataset).delete()
                 Metacell.objects.filter(dataset=dataset).delete()
-                CellType.objects.filter(dataset=dataset).delete()
                 MetacellType.objects.filter(dataset=dataset).delete()
+                CellType.objects.filter(dataset=dataset).delete()
 
             cell_types = self.load_types(CellType, dataset, cell_df, color_df)
             metacell_df = self.assign_metacell_types(cell_df, metacell_df)
