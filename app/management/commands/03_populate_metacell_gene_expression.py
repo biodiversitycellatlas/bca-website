@@ -261,6 +261,12 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
 
     metacell_totals = np.asarray(umi.sum(axis=0)).ravel()
 
+    # Fold-change aligned to (gene_names, metacell_names); NaN = no value.
+    fold_matrix = fold_change.reindex(
+        index=[normalize_gene_name(name, dataset.species) for name in gene_names],
+        columns=[str(name) for name in metacell_names],
+    ).to_numpy(dtype="float64")
+
     table = get_table_name()
     dataset_id = dataset.id
 
@@ -284,32 +290,28 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
                 continue
 
             mc_id = metacell_ids[mc_col]
-            mc_name = str(metacell_names[mc_col])
 
-            for pos in range(start, end):
-                gene_idx = int(umi.indices[pos])
-                umi_raw = umi.data[pos]
-                # Explicitly ignore zero values
-                if umi_raw == 0:
-                    continue
+            # Vectorized per metacell: gather non-zero entries and fold change at once.
+            gene_idx = umi.indices[start:end]
+            umi_raw = umi.data[start:end]
+            nonzero = umi_raw != 0
+            if not nonzero.any():
+                continue
+            gene_idx = gene_idx[nonzero]
+            umi_raw = umi_raw[nonzero]
 
-                gene_name = gene_names[gene_idx]
-                gene_id = gene_ids[gene_idx]
+            umifrac = umi_raw * 10000.0 / float(total_umi)
+            fold_values = fold_matrix[gene_idx, mc_col]
+            fold_out = np.where(np.isnan(fold_values), r"\N", fold_values.astype(str))
 
-                umifrac = float(umi_raw) * 10000.0 / float(total_umi)
-                fold_gene = normalize_gene_name(gene_name, dataset.species)
-                fold_change_value = None
-                if fold_gene in fold_change.index and mc_name in fold_change.columns:
-                    value = fold_change.at[fold_gene, mc_name]
+            rows.extend(
+                (dataset_id, gene_ids[g], mc_id, fv, float(u), float(f))
+                for g, fv, u, f in zip(gene_idx, fold_out, umi_raw, umifrac)
+            )
 
-                    if pd.notna(value):
-                        fold_change_value = float(value)
-                fold_change_value = r"\N" if fold_change_value is None else fold_change_value
-                rows.append((dataset_id, gene_id, mc_id, fold_change_value, float(umi_raw), umifrac))
-
-                if len(rows) >= batch_size:
-                    inserted += copy_rows(cursor, table, rows)
-                    rows.clear()
+            if len(rows) >= batch_size:
+                inserted += copy_rows(cursor, table, rows)
+                rows.clear()
 
             if mc_col % 100 == 0:
                 print(f"  Processed {mc_col:,}/{total_metacells:,} metacells; {inserted:,} rows inserted")
