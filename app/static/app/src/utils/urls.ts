@@ -20,6 +20,10 @@ export function getViewUrl(view, params = {}) {
     let url = window.APP_URLS[view];
     if (!url) throw new Error(`URL for view "${view}" not found in APP_URLS.`);
 
+    // Normalize `{{id}}` token in external URLs to a placeholder
+    if (view.startsWith("external:"))
+        url = url.replace("{{id}}", "ID_PLACEHOLDER");
+
     // Find all placeholders
     const placeholders = url.match(/\b[A-Z0-9_]+_PLACEHOLDER\b/g) || [];
 
@@ -33,9 +37,6 @@ export function getViewUrl(view, params = {}) {
         delete params[key];
     }
 
-    // Fix consecutive slashes to ignore placeholders with no value
-    url = url.replace(/\/+/g, "/");
-
     // Append remaining parameters as query parameters
     let finalUrl = new URL(url, window.location.origin);
     for (const key in params) {
@@ -43,7 +44,11 @@ export function getViewUrl(view, params = {}) {
         if (value != null) finalUrl.searchParams.append(key, value);
     }
 
-    // Replace with final URL
+    // Fix consecutive slashes to ignore placeholders with no value
+    finalUrl.pathname = finalUrl.pathname.replace(/\/+/g, "/");
+
+    // External URL templates are absolute; internal ones are site-relative paths
+    if (url.startsWith("http")) return finalUrl.href;
     finalUrl = finalUrl.pathname + finalUrl.search + finalUrl.hash;
     finalUrl = finalUrl.replaceAll("%2C", ",");
     return finalUrl;

@@ -48,9 +48,17 @@ class CSVRenderer(BaseRenderer):
         # Write headers
         if isinstance(data, list):
             if len(data) > 0 and isinstance(data[0], dict):
-                writer.writerow(self.flatten(data[0]).keys())
+                # Union of keys across all rows (first-seen order) so rows with
+                # different shapes stay aligned; missing values render as empty
+                header = []
                 for item in data:
-                    writer.writerow(self.flatten(item).values())
+                    for key in self.flatten(item):
+                        if key not in header:
+                            header.append(key)
+                writer.writerow(header)
+                for item in data:
+                    flat = self.flatten(item)
+                    writer.writerow(flat.get(key) for key in header)
             else:
                 for item in data:
                     writer.writerow([item])

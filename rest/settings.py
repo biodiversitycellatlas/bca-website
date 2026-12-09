@@ -9,7 +9,7 @@ def sort_api_tags():
         "Dataset",
         "Gene",
         "Gene module",
-        "Gene ontology",
+        "Functional enrichment",
         "Metacell",
         "Single cell",
         "Cross-species",
