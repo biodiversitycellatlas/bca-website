@@ -37,15 +37,15 @@ export function getViewUrl(view, params = {}) {
         delete params[key];
     }
 
-    // Fix consecutive slashes to ignore placeholders with no value
-    url = url.replace(/\/+/g, "/");
-
     // Append remaining parameters as query parameters
     let finalUrl = new URL(url, window.location.origin);
     for (const key in params) {
         const value = params[key];
         if (value != null) finalUrl.searchParams.append(key, value);
     }
+
+    // Fix consecutive slashes to ignore placeholders with no value
+    finalUrl.pathname = finalUrl.pathname.replace(/\/+/g, "/");
 
     // External URL templates are absolute; internal ones are site-relative paths
     if (url.startsWith("http")) return finalUrl.href;
