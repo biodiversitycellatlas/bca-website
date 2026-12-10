@@ -1,5 +1,5 @@
 ---
-name: Publish Docker image
+name: Publish container image
 on:
     workflow_dispatch:
     push:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
     push_to_registries:
-        name: Push Docker image to multiple registries
+        name: Push container image to registries
         runs-on: ubuntu-latest
         environment:
             name: test
@@ -27,17 +27,12 @@ jobs:
                   submodules: recursive
                   persist-credentials: false
 
-            - name: Set up QEMU
-              uses: docker/setup-qemu-action@v4.4.0
-
-            - name: Tune QEMU
+            - name: Set up QEMU binfmt handlers
               run: |
-                  docker run --privileged --rm tonistiigi/binfmt --uninstall qemu-* && docker run --privileged --rm tonistiigi/binfmt --install all
+                  sudo podman run --privileged --rm docker.io/tonistiigi/binfmt --uninstall 'qemu-*'
+                  sudo podman run --privileged --rm docker.io/tonistiigi/binfmt --install all
 
-            - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@v4.4.1
-
-            - name: Docker meta
+            - name: Container meta
               id: meta
               uses: docker/metadata-action@v6.2.0
               with:
@@ -47,21 +42,35 @@ jobs:
                   images: |
                       ghcr.io/${{ github.repository }}
 
-            - name: Log in to GitHub Docker Registry
-              uses: docker/login-action@v4.8.0
-              with:
-                  registry: ghcr.io
-                  username: ${{ github.actor }}
-                  password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Log in to GitHub Container Registry
+              env:
+                  REGISTRY_USER: ${{ github.actor }}
+                  REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  echo "$REGISTRY_TOKEN" | podman login ghcr.io -u "$REGISTRY_USER" --password-stdin
 
             - name: Build and push
-              uses: docker/build-push-action@v7.4.0
-              with:
-                  context: .
-                  target: prod
-                  platforms: linux/amd64,linux/arm64
-                  push: true
-                  tags: |
-                      ${{ steps.meta.outputs.tags }}
-                  labels: |
-                      ${{ steps.meta.outputs.labels }}
+              env:
+                  TAGS: ${{ steps.meta.outputs.tags }}
+                  LABELS: ${{ steps.meta.outputs.labels }}
+              run: |
+                  set -euo pipefail
+
+                  # Turn the newline-separated labels into --label args
+                  label_args=()
+                  while IFS= read -r label; do
+                      [ -n "$label" ] && label_args+=(--label "$label")
+                  done <<< "$LABELS"
+
+                  # Build a multi-arch manifest list under a local name
+                  podman build \
+                      --platform linux/amd64,linux/arm64 \
+                      --target prod \
+                      --manifest localbuild \
+                      "${label_args[@]}" \
+                      .
+
+                  # Push the manifest list (all architectures) to every tag
+                  while IFS= read -r tag; do
+                      [ -n "$tag" ] && podman manifest push --all localbuild "docker://$tag"
+                  done <<< "$TAGS"
