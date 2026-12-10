@@ -58,6 +58,13 @@ Downloads page
                         </li>
 
                         <li class="nav-item">
+                            <a class="nav-link p-2" href="#global">
+                                <i class="fa fa-globe"></i>
+                                Global files
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
                             <a class="nav-link p-2" href="#dataset">
                                 <i class="fa fa-flask"></i>
                                 Dataset data
@@ -91,6 +98,32 @@ Downloads page
          data-bs-root-margin="0px 0px -78%"
          tabindex="0">
 
+        <!-- Global files -->
+        <div id="global">
+            {% h2 "Global files" id='global' data_dropdown=False %}
+
+            <table id="global_table" class="display nowrap w-100">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Download</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in global_files %}
+                        <tr>
+                            <td>{{ file.get_type_display }}</td>
+                            <td>
+                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <hr />
+
         <!-- Species downloads -->
         <div id="species">
             {% load headings %}
@@ -106,12 +139,13 @@ Downloads page
                 <thead>
                     <tr>
                         <th>Species</th>
+                        <th>Genome</th>
                         <th>Proteome</th>
                         <th>DIAMOND database</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% with file_types="Proteome,DIAMOND" %}
+                    {% with file_types="Genome,Proteome,DIAMOND" %}
                         {% for species in species_all %}
                             <tr>
                                 <td>{{ species.get_named_html_link }}</td>
@@ -119,7 +153,7 @@ Downloads page
                                     {% with file=species.files.all|get_file_type:file_type %}
                                         <td>
                                             {% if file %}
-                                                <a href="{% url 'download_file' file.slug %}">{{ file.ext.upper }}</a>
+                                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
                                             {% else %}
                                                 –
                                             {% endif %}
@@ -155,6 +189,10 @@ Downloads page
                         <th>Single cell data</th>
                         <th>Metacell data</th>
                         <th>Metacell counts</th>
+                        <th>Gene annotation</th>
+                        <th>GeneExt</th>
+                        <th>Functional annotation</th>
+                        <th>Preprocessing report</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -164,6 +202,10 @@ Downloads page
                             <td>{% download_dataset_data view='rest:singlecell-list' slug=dataset.slug suffix='single cells' %}</td>
                             <td>{% download_dataset_data view='rest:metacell-list' slug=dataset.slug suffix='metacells' %}</td>
                             <td>{% download_dataset_data view='rest:metacellcount-list' slug=dataset.slug suffix='metacell counts' %}</td>
+                            <td>{% dataset_file_cell dataset "gene-annotation" %}</td>
+                            <td>{% dataset_file_cell dataset "gene-annotation-geneext" %}</td>
+                            <td>{% dataset_file_cell dataset "functional-annotation" %}</td>
+                            <td>{% dataset_file_cell dataset "preprocessing-report" %}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -172,7 +214,7 @@ Downloads page
 
         <script type="module">
             import { renderTables } from "{% static 'app/dist/downloads.js' %}";
-            renderTables("#species_table, #dataset_table");
+            renderTables("#global_table, #species_table, #dataset_table");
         </script>
 
     </div>

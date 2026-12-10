@@ -3,14 +3,14 @@
 import os
 
 from django.conf import settings
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
 from django.views import View
-from django.views.generic import DetailView, TemplateView
+from django.views.generic import TemplateView
 
-from ..models import Dataset, GlobalFile, SingleCell, Species, SpeciesFile
+from ..models import Dataset, GlobalFile, SingleCell, Species
 from ..templatetags.bca_website_links import bca_url, github_url
 from ..utils import get_dataset_dict, get_species_dict
 from ..utils.blog import get_latest_posts
@@ -104,20 +104,10 @@ class DownloadsView(TemplateView):
         # `files` is walked again per species (and `species` again per dataset)
         # to build the page's Bioschemas structured data -- prefetch/select so
         # that doesn't add a second N+1 on top of the template's own lookups.
+        context["global_files"] = GlobalFile.objects.all()
         context["species_all"] = Species.objects.all().prefetch_related("files")
-        context["datasets_all"] = Dataset.objects.select_related("species").all()
+        context["datasets_all"] = Dataset.objects.select_related("species").prefetch_related("files").all()
         return context
-
-
-class SpeciesFileDownloadView(DetailView):
-    """Serve a downloadable file from the File model."""
-
-    model = SpeciesFile
-
-    def render_to_response(self, context, **response_kwargs):
-        """Return file as attachment with original filename."""
-        resp = FileResponse(self.object.file.open(), as_attachment=True, filename=self.object.filename)
-        return resp
 
 
 class AboutView(TemplateView):

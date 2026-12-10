@@ -53,7 +53,8 @@ Input:
 
                             {% if species.proteome %}
                                 <a class="ps-1"
-                                   href="{% url 'download_file' species.proteome.slug %}">{{ species.proteome.ext|upper }}</a>
+                                   href="{{ species.proteome.file.url }}"
+                                   download="{{ species.proteome.filename }}">{{ species.proteome.ext|upper }}</a>
                             {% endif %}
                         </span>
                     </div>

@@ -545,6 +545,7 @@ class GlobalFile(FileMixin):
     file_types = {
         "go-basic-obo": "Gene Ontology OBO file (basic version)",
         "tree-of-life": "Tree of Life Newick file",
+        "orthology": "Orthology assignments",
     }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 
@@ -554,6 +555,7 @@ class SpeciesFile(FileMixin):
 
     species = models.ForeignKey(Species, on_delete=models.CASCADE, related_name="files")
     file_types = {
+        "Genome": "Genome",
         "Proteome": "Proteome",
         "DIAMOND": "DIAMOND database",
     }
@@ -577,6 +579,9 @@ class DatasetFile(FileMixin):
     file_types = {
         "singlecell_umifrac": "singlecell_umifrac",
         "functional-annotation": "Functional annotation",
+        "gene-annotation": "Gene annotation",
+        "gene-annotation-geneext": "Gene annotation (GeneExt)",
+        "preprocessing-report": "Preprocessing report",
     }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 

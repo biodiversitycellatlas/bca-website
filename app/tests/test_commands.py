@@ -1,15 +1,18 @@
+import hashlib
 import json
 import os
 import tempfile
 from io import StringIO
+from pathlib import Path
 from unittest import mock
 
 import pytest
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
-from app.models import Dataset, DatasetQualityControl, QualityControl, Species
+from app.models import Dataset, DatasetQualityControl, GlobalFile, QualityControl, Species, SpeciesFile
 from app.tests.test_utils import assert_conforms
 from app.tests.views.utils import DataTestCase
 
@@ -140,3 +143,46 @@ class DataCommandTest(TestCase):
         out = StringIO()
         call_command("check_data", stdout=out)
         self.assertGreater(out.getvalue().count("\n"), 16)
+
+
+class AddFilesCommandTest(DataTestCase):
+    def _write_manifest(self, text):
+        manifest = Path(tempfile.mkdtemp()) / "manifest.tsv"
+        manifest.write_text(text)
+        return manifest
+
+    def test_add_files_creates_rows_with_checksums(self):
+        media_root = Path(settings.MEDIA_ROOT)
+        (media_root / "musmus").mkdir(parents=True, exist_ok=True)
+        genome = b">chr1\nACGT\n"
+        (media_root / "musmus" / "demo_genome.fa").write_bytes(genome)
+
+        manifest = self._write_manifest("species\tMus musculus\tGenome\tmusmus/demo_genome.fa\n")
+        call_command("add_files", str(manifest), stdout=StringIO())
+
+        file = SpeciesFile.objects.get(species=self.mouse, type="Genome")
+        assert file.checksum == hashlib.sha256(genome).hexdigest()
+
+    def test_add_files_is_idempotent(self):
+        media_root = Path(settings.MEDIA_ROOT)
+        (media_root / "musmus").mkdir(parents=True, exist_ok=True)
+        (media_root / "musmus" / "demo_genome.fa").write_bytes(b">chr1\nACGT\n")
+        manifest = self._write_manifest("species\tMus musculus\tGenome\tmusmus/demo_genome.fa\n")
+
+        call_command("add_files", str(manifest), stdout=StringIO())
+        call_command("add_files", str(manifest), stdout=StringIO())
+        assert SpeciesFile.objects.filter(species=self.mouse, type="Genome").count() == 1
+
+    def test_add_files_fails_on_missing_file(self):
+        manifest = self._write_manifest("species\tMus musculus\tGenome\tno/such/file.fa\n")
+        with pytest.raises(CommandError):
+            call_command("add_files", str(manifest), stdout=StringIO())
+
+    def test_add_files_dry_run_creates_nothing(self):
+        media_root = Path(settings.MEDIA_ROOT)
+        (media_root / "global").mkdir(parents=True, exist_ok=True)
+        (media_root / "global" / "orthology.tsv").write_bytes(b"OG_1\tBrca1\n")
+        manifest = self._write_manifest("global\t-\torthology\tglobal/orthology.tsv\n")
+
+        call_command("add_files", str(manifest), "--dry-run", stdout=StringIO())
+        assert GlobalFile.objects.count() == 0

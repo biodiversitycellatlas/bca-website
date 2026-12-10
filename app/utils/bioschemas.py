@@ -225,9 +225,7 @@ def build_species_file_distributions(request, species_list):
     downloads = []
     for species in species_list or []:
         for each in species.files.all():
-            url = _safe_reverse("download_file", args=[each.slug])
-            if not url:  # pragma: no cover - defensive, mirrors _safe_reverse's NoReverseMatch guard
-                continue
+            url = each.file.url
             ext = (each.ext or "").lower()
             downloads.append(
                 build_data_download(
