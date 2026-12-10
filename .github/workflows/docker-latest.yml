@@ -50,6 +50,13 @@ jobs:
               run: |
                   echo "$REGISTRY_TOKEN" | podman login ghcr.io -u "$REGISTRY_USER" --password-stdin
 
+            - name: Log in to Docker Hub
+              env:
+                  REGISTRY_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+                  REGISTRY_TOKEN: ${{ secrets.DOCKERHUB_PASSWORD }}
+              run: |
+                  echo "$REGISTRY_TOKEN" | podman login dhi.io -u "$REGISTRY_USER" --password-stdin
+
             - name: Build and push
               env:
                   TAGS: ${{ steps.meta.outputs.tags }}
