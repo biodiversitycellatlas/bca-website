@@ -9,7 +9,7 @@ from django.db.models import F, Q
 from django.shortcuts import redirect, reverse
 from django.views.generic import TemplateView
 
-from ..models import Dataset, Source
+from ..models import Dataset, GlobalFile, Source
 from ..utils import (
     get_compare_dataset_dict,
     get_dataset,
@@ -214,6 +214,8 @@ class AtlasInfoView(BaseAtlasView):
 
         context = super().get_context_data(**kwargs)
         dataset = context.get("dataset")
+        context["global_files"] = GlobalFile.objects.all()
+
         qc_values = dataset.qc.annotate(name=F("metric__name"), description=F("metric__description")).values(
             "name", "description", "value"
         )

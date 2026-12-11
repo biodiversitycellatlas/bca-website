@@ -9,10 +9,10 @@ from contextlib import redirect_stderr, redirect_stdout
 
 from bs4 import BeautifulSoup
 from django.conf import settings
-from django.http import FileResponse
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 
-from app.models import Dataset
+from app.models import Dataset, GlobalFile
 from app.tests.test_utils import assert_conforms
 from app.tests.views.test_atlas_views import DataTestCase
 from app.utils import bioschemas
@@ -96,19 +96,29 @@ class TestDownloadsView(TestCase):
         assert "datasets_all" in response.context
 
 
-class SpeciesFileDownloadViewTests(DataTestCase):
-    def test_file_download(self):
-        response = self.client.get("/downloads/mus-musculus-proteome/")
-        assert response.status_code == 200
-        assert isinstance(response, FileResponse)
+class FileDownloadLinkTests(DataTestCase):
+    def test_species_page_links_to_file_media_url(self):
+        response = self.client.get(f"/entry/species/{self.mouse}/")
+        assert self.mouse_fasta.file.url in response.content.decode()
 
-        filename = self.mouse_fasta.filename
-        assert response.get("Content-Disposition") == f'attachment; filename="{filename}"'
+    def test_downloads_page_links_to_species_file(self):
+        response = self.client.get("/downloads/")
+        assert self.mouse_fasta.file.url in response.content.decode()
 
-        # Test file content
-        expected = b">Brca1\nMACDEFGHIK\nLMNPQRSTVW\n>Brca2\nMACDEFGHIK\n"
-        content = b"".join(response.streaming_content)
-        assert content == expected
+    def test_atlas_info_links_to_global_and_dataset_files(self):
+        dataset_file = self.adult_mouse.files.create(
+            type="functional-annotation",
+            file=SimpleUploadedFile("demo.tsv.gz", b"gene\tortholog\nBrca1\tBRCA1\n"),
+        )
+        global_file = GlobalFile.objects.create(
+            type="orthology",
+            file=SimpleUploadedFile("orthology.tsv", b"OG_1\tBrca1\n"),
+        )
+
+        response = self.client.get(f"/atlas/{self.adult_mouse.slug}/")
+        content = response.content.decode()
+        assert dataset_file.file.url in content
+        assert global_file.file.url in content
 
 
 class TestDocumentationView(TestCase):

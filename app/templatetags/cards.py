@@ -101,6 +101,24 @@ def download_card(title, description, view, filename, **kwargs):
     return _build_card_context(title, description, **kwargs)
 
 
+@register.inclusion_tag("app/components/cards/file_card.html")
+def file_card(file, title=None, description=None, **kwargs):
+    """
+    Render a card with a direct download link for a reference file.
+
+    Args:
+        file (Model): File model instance with a FileField.
+        title (str, optional): Card title (defaults to the file type display value).
+        description (str, optional): Card description.
+        **kwargs (optional): Card arguments (see `_build_card_context`).
+
+    Returns:
+        str: rendered HTML with a file download card.
+    """
+    kwargs["file"] = file
+    return _build_card_context(title or file.get_type_display(), description, **kwargs)
+
+
 @register.inclusion_tag("app/components/cards/qc_card.html")
 def qc_card(title, description, metrics, **kwargs):
     """

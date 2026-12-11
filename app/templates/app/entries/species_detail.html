@@ -28,9 +28,13 @@
             <p>{{ species.description|default:'No description available.'|safe }}</p>
 
             <h2 class="h4">Datasets</h2>
+            {% load file_tags %}
             <ul class="list-unstyled">
                 {% for dataset in species.datasets.all %}
-                    <li>{{ dataset.get_html_link }}</li>
+                    <li>
+                        {{ dataset.get_html_link }}
+                        {% dataset_file_list dataset %}
+                    </li>
                 {% endfor %}
             </ul>
         </div>
@@ -51,7 +55,7 @@
                 {% for file in species.files.all %}
                     <li>
                         {{ file.get_type_display }}:
-                        <a href="{% url 'download_file' file.slug %}">
+                        <a href="{{ file.file.url }}" download="{{ file.filename }}">
                             <code>{{ file.ext.upper }}</code>
                         </a>
                     </li>

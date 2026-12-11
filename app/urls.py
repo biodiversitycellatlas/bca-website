@@ -15,7 +15,6 @@ BCA_WEBSITE = getattr(settings, "BCA_WEBSITE", "https://biodiversitycellatlas.or
 urlpatterns = [
     path("", views.IndexView.as_view(), name="index"),
     path("downloads/", views.DownloadsView.as_view(), name="downloads"),
-    path("downloads/<slug:slug>/", views.SpeciesFileDownloadView.as_view(), name="download_file"),
     path("docs/", views.DocumentationView.as_view(), {"page": "_index"}, name="docs"),
     path("docs/<path:page>/", views.DocumentationView.as_view(), name="docs"),
     path("about/", views.AboutView.as_view(), name="about"),

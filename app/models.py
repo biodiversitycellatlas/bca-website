@@ -566,6 +566,8 @@ class FileMixin(models.Model):
     file = models.FileField(help_text="File.")
     type = models.CharField(max_length=255, help_text="File type.")
 
+    compression_suffixes = (".gz", ".gzip", ".bz2", ".zst", ".xz")
+
     class Meta:
         abstract = True
 
@@ -588,14 +590,23 @@ class FileMixin(models.Model):
         return self.type
 
     @property
+    def compression(self):
+        """Return the trailing compression suffix, e.g. '.gz', or '' if none."""
+        name = Path(self.file.name).name.lower()
+        return next((suffix for suffix in self.compression_suffixes if name.endswith(suffix)), "")
+
+    @property
     def ext(self):
-        """Return filename extension."""
-        return Path(self.file.name).suffix.lstrip(".")
+        """Return filename extension, without the compression suffix."""
+        name = Path(self.file.name).name
+        if self.compression:
+            name = name[: -len(self.compression)]
+        return Path(name).suffix.lstrip(".")
 
     @property
     def filename(self):
-        """Return filename."""
-        return f"{self}.{self.ext}"
+        """Return suggested download filename, including the compression suffix."""
+        return f"{self}.{self.ext}{self.compression}"
 
     def __str__(self):
         """String representation."""
@@ -608,6 +619,7 @@ class GlobalFile(FileMixin):
     file_types = {
         "go-basic-obo": "Gene Ontology OBO file (basic version)",
         "tree-of-life": "Tree of Life Newick file",
+        "orthology": "Orthology assignments",
     }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 
@@ -617,6 +629,7 @@ class SpeciesFile(FileMixin):
 
     species = models.ForeignKey(Species, on_delete=models.CASCADE, related_name="files")
     file_types = {
+        "Genome": "Genome",
         "Proteome": "Proteome",
         "DIAMOND": "DIAMOND database",
     }
@@ -638,8 +651,11 @@ class DatasetFile(FileMixin):
 
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="files")
     file_types = {
-        "singlecell_umifrac": "singlecell_umifrac",
+        "singlecell_umifrac": "UMI fractions (single-cell)",
         "functional-annotation": "Functional annotation",
+        "gene-annotation": "Gene annotation",
+        "gene-annotation-geneext": "Gene annotation (GeneExt)",
+        "preprocessing-report": "Preprocessing report",
     }
     type = models.CharField(max_length=255, choices=file_types, help_text="File type.")
 

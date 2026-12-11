@@ -112,6 +112,46 @@ Input:
                     {% endfor %}
                 </tbody>
             </table>
+
+            <h2 class="h5 mt-4">Files</h2>
+            <table class="table table-sm table-striped mx-auto">
+                <tbody>
+                    {% for file in global_files %}
+                        <tr>
+                            <td>
+                                <span class="key">
+                                    {% if file.type == "go-basic-obo" %}
+                                        Gene ontology
+                                    {% elif file.type == "tree-of-life" %}
+                                        Tree of Life
+                                    {% else %}
+                                        {{ file.get_type_display }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    {% for file in species.files.all %}
+                        <tr>
+                            <td><span class="key">{{ file.get_type_display }}</span></td>
+                            <td class="text-end">
+                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    {% for file in dataset.files.all %}
+                        <tr>
+                            <td><span class="key">{{ file.get_type_display }}</span></td>
+                            <td class="text-end">
+                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
 
         <div class="col-md-8 mt-4 mt-sm-0">

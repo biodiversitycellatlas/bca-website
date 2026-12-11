@@ -1,0 +1,5 @@
+{% if file %}
+    <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+{% else %}
+    –
+{% endif %}

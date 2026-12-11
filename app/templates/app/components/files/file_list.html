@@ -1,0 +1,11 @@
+{% if rows %}
+    <ul class="list-unstyled small">
+        {% for row in rows %}
+            <li>
+                {{ row.label }}:
+                <a href="{{ row.file.file.url }}"
+                   download="{{ row.file.filename }}"><code>{{ row.file.ext.upper }}</code></a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

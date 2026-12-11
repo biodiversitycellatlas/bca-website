@@ -1,0 +1,7 @@
+{% extends "app/components/cards/card.html" %}
+
+{% block links %}
+    <a class="btn btn-primary btn-xs"
+       href="{{ file.file.url }}"
+       download="{{ file.filename }}">{{ file.ext.upper }}</a>
+{% endblock links %}

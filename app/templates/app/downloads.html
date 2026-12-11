@@ -58,6 +58,13 @@ Downloads page
                         </li>
 
                         <li class="nav-item">
+                            <a class="nav-link p-2" href="#global">
+                                <i class="fa fa-globe"></i>
+                                Global files
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
                             <a class="nav-link p-2" href="#dataset">
                                 <i class="fa fa-flask"></i>
                                 Dataset data
@@ -83,6 +90,7 @@ Downloads page
     {% load cards %}
     {% load download_links %}
     {% load file_tags %}
+    {% load headings %}
     {% load string_extras %}
     {% load static %}
 
@@ -90,6 +98,37 @@ Downloads page
          data-bs-target="#scrollspy-nav"
          data-bs-root-margin="0px 0px -78%"
          tabindex="0">
+
+        <!-- Global files -->
+        <div id="global">
+            {% h2 "Global files" id='global' data_dropdown=False %}
+
+            <div class="row row-cols-2 row-cols-md-auto g-4 mt-0 mb-4">
+                {% with file=global_files|get_file_type:"go-basic-obo" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Gene ontology" description="Standardized vocabulary for genes, proteins and biological processes." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% with file=global_files|get_file_type:"tree-of-life" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Tree of Life" description="Phylogenetic tree of all BCA species (Newick format)." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% with file=global_files|get_file_type:"orthology" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Orthology assignments" description="Orthology assignments between BCA species." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+
+        <hr />
 
         <!-- Species downloads -->
         <div id="species">
@@ -106,12 +145,13 @@ Downloads page
                 <thead>
                     <tr>
                         <th>Species</th>
+                        <th>Genome</th>
                         <th>Proteome</th>
                         <th>DIAMOND database</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% with file_types="Proteome,DIAMOND" %}
+                    {% with file_types="Genome,Proteome,DIAMOND" %}
                         {% for species in species_all %}
                             <tr>
                                 <td>{{ species.get_named_html_link }}</td>
@@ -119,7 +159,8 @@ Downloads page
                                     {% with file=species.files.all|get_file_type:file_type %}
                                         <td>
                                             {% if file %}
-                                                <a href="{% url 'download_file' file.slug %}">{{ file.ext.upper }}</a>
+                                                <a href="{{ file.file.url }}"
+                                                   download="{{ file.filename }}">{{ file.ext.upper }}</a>
                                             {% else %}
                                                 –
                                             {% endif %}
@@ -155,6 +196,10 @@ Downloads page
                         <th>Single cell data</th>
                         <th>Metacell data</th>
                         <th>Metacell counts</th>
+                        <th>Gene annotation</th>
+                        <th>GeneExt</th>
+                        <th>Functional annotation</th>
+                        <th>Preprocessing report</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -164,6 +209,10 @@ Downloads page
                             <td>{% download_dataset_data view='rest:singlecell-list' slug=dataset.slug suffix='single cells' %}</td>
                             <td>{% download_dataset_data view='rest:metacell-list' slug=dataset.slug suffix='metacells' %}</td>
                             <td>{% download_dataset_data view='rest:metacellcount-list' slug=dataset.slug suffix='metacell counts' %}</td>
+                            <td>{% dataset_file_cell dataset "gene-annotation" %}</td>
+                            <td>{% dataset_file_cell dataset "gene-annotation-geneext" %}</td>
+                            <td>{% dataset_file_cell dataset "functional-annotation" %}</td>
+                            <td>{% dataset_file_cell dataset "preprocessing-report" %}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
