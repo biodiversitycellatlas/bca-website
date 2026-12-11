@@ -118,8 +118,17 @@ Input:
                 <tbody>
                     {% for file in global_files %}
                         <tr>
-                            <td><span class="key">{{ file.get_type_display }}</span></td>
-                            <td>Global</td>
+                            <td>
+                                <span class="key">
+                                    {% if file.type == "go-basic-obo" %}
+                                        Gene ontology
+                                    {% elif file.type == "tree-of-life" %}
+                                        Tree of Life
+                                    {% else %}
+                                        {{ file.get_type_display }}
+                                    {% endif %}
+                                </span>
+                            </td>
                             <td class="text-end">
                                 <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
                             </td>
@@ -128,7 +137,6 @@ Input:
                     {% for file in species.files.all %}
                         <tr>
                             <td><span class="key">{{ file.get_type_display }}</span></td>
-                            <td>{{ species }}</td>
                             <td class="text-end">
                                 <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
                             </td>
@@ -137,7 +145,6 @@ Input:
                     {% for file in dataset.files.all %}
                         <tr>
                             <td><span class="key">{{ file.get_type_display }}</span></td>
-                            <td>{{ dataset.internal_id|default:dataset.slug }}</td>
                             <td class="text-end">
                                 <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
                             </td>
