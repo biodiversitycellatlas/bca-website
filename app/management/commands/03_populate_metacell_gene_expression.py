@@ -2,6 +2,7 @@
 
 import gzip
 import re
+import sys
 from pathlib import Path
 
 import csv
@@ -179,7 +180,7 @@ def delete_existing(dataset_id):
         cursor.execute(f"DELETE FROM {table} WHERE dataset_id = %s", [dataset_id])
 
 
-def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
+def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000, resume=False):
     files = get_files(data_dir, internal_id)
 
     missing = check_files(files)
@@ -194,7 +195,17 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
 
     existing = (models.MetacellGeneExpression.objects.filter(dataset=dataset).exists())
 
-    if not replace and existing:
+    done_metacells = set()
+    if replace:
+        pass
+    elif resume and existing:
+        done_metacells = set(
+            models.MetacellGeneExpression.objects.filter(dataset=dataset)
+            .values_list("metacell_id", flat=True)
+            .distinct()
+        )
+        print(f"  Resuming: skipping {len(done_metacells):,} metacells already loaded")
+    elif existing:
         print(f"[SKIP] {internal_id}: metacell gene expression data already exists")
         return
 
@@ -274,6 +285,7 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
 
     inserted = 0
     skipped_empty = 0
+    skipped_resumed = 0
 
     with connection.cursor() as django_cursor:
         cursor = django_cursor.cursor
@@ -290,6 +302,10 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
                 continue
 
             mc_id = metacell_ids[mc_col]
+
+            if mc_id in done_metacells:
+                skipped_resumed += 1
+                continue
 
             # Vectorized per metacell: gather non-zero entries and fold change at once.
             gene_idx = umi.indices[start:end]
@@ -323,10 +339,11 @@ def populate_dataset(data_dir, internal_id, replace=False, batch_size=100000):
     connection.commit()
     print(f"  Non-zero expression rows: {inserted:,}")
     print(f"  Empty metacells skipped: {skipped_empty:,}")
+    print(f"  Metacells already loaded (skipped): {skipped_resumed:,}")
     print(f"[DONE] {internal_id}")
 
 
-def populate(data_dir, dataset_id=None, species=None, replace=False):
+def populate(data_dir, dataset_id=None, species=None, replace=False, resume=False):
     data_dir = Path(data_dir).expanduser()
 
     if dataset_id:
@@ -368,7 +385,7 @@ def populate(data_dir, dataset_id=None, species=None, replace=False):
         print(f"[FOUND] {internal_id} (species: {dataset.species})")
 
         try:
-            populate_dataset(data_dir, internal_id, replace=replace)
+            populate_dataset(data_dir, internal_id, replace=replace, resume=resume)
         except Exception as exc:
             connection.rollback()
             print(f"[ERROR] {internal_id}: {exc}")
@@ -389,6 +406,8 @@ class Command(BaseCommand):
         )
         parser.add_argument("--species", default=None, help="Optional species name. If omitted, load all datasets.")
         parser.add_argument("--replace", action="store_true", help="Delete existing expression data before loading.")
+        parser.add_argument("--resume", action="store_true", help="Skip metacells that already have rows in the database.")
 
     def handle(self, *args, **options):
-        populate(options["data_dir"], options["dataset_id"], options["species"], options["replace"])
+        sys.stdout.reconfigure(line_buffering=True)
+        populate(options["data_dir"], options["dataset_id"], options["species"], options["replace"], resume=options["resume"])
