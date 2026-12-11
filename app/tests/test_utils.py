@@ -1,5 +1,8 @@
 """Test app utility functions."""
 
+import os
+import tempfile
+
 import pytest
 from django.test import RequestFactory, TestCase
 
@@ -16,6 +19,7 @@ from app.models import (
     Species,
 )
 from app.utils import bioschemas, get_compare_dataset_dict, get_dataset_dict, get_species_dict
+from app.utils.markdown import MarkdownPage, MarkdownRenderer
 
 
 class SpeciesDictTest(TestCase):
@@ -422,3 +426,35 @@ class CompareDatasetDictTest(TestCase):
         assert snail_dataset not in self.datasets(get_compare_dataset_dict(self.mouse_dataset))
         assert get_compare_dataset_dict(snail_dataset) == {}
         assert get_compare_dataset_dict(None) == {}
+
+
+class MarkdownRendererTest(TestCase):
+    """Test the custom Markdown renderer."""
+
+    def test_table_uses_bootstrap_classes(self):
+        renderer = MarkdownRenderer()
+        output = renderer.table("<tbody><tr><td>1</td></tr></tbody>")
+        assert output == '<table class="table table-sm table-striped">\n<tbody><tr><td>1</td></tr></tbody></table>\n'
+
+
+class MarkdownPageTest(TestCase):
+    """Test Markdown page rendering."""
+
+    def test_renders_tables(self):
+        content = (
+            "---\n"
+            "title: Test\n"
+            "---\n"
+            "\n"
+            "# Section\n"
+            "\n"
+            "| Column A | Column B |\n"
+            "| -------- | -------- |\n"
+            "| 1        | 2        |\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as file:
+            file.write(content)
+        self.addCleanup(os.unlink, file.name)
+
+        page = MarkdownPage(file.name)
+        assert '<table class="table table-sm table-striped">' in page.html
