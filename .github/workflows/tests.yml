@@ -41,8 +41,8 @@ jobs:
             - name: Build from Dockerfile
               run: docker compose build
 
-            - name: Start services
-              run: docker compose up -d
+            - name: Start and wait for services
+              run: docker compose up -d --wait --wait-timeout 180
 
             - name: Check for missing migrations
               run: |

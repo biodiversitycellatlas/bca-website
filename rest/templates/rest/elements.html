@@ -13,14 +13,12 @@
               content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="apple-mobile-web-app-title" content="BCA" />
 
-        <script src="{{ js_dist }}"></script>
-        <link rel="stylesheet" href="{{ css_dist }}">
-
-        <!-- External CSS libraries -->
+        <!-- Load JS and CSS assets -->
         {% load static %}
+        <script src="{% static 'rest/dist/elements/web-components.min.js' %}"></script>
+        <link rel="stylesheet"
+              href="{% static 'rest/dist/elements/styles.min.css' %}">
         <link rel="stylesheet" href="{% static 'app/dist/index.css' %}">
-
-        <!-- Custom CSS -->
         <link rel="stylesheet" href="{% static 'app/dist/styles/base.css' %}">
         <link rel="stylesheet" href="{% static 'rest/dist/styles.css' %}">
 

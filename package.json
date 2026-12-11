@@ -5,13 +5,16 @@
         "list:portal": "find app/static/app/src/ -type f -not -path '*/tests/*' -not -name '.*'",
         "bundle:portal": "bun build $(bun run list:portal) --outdir app/static/app/dist --outbase app/static/app/src/ --sourcemap --minify --splitting --chunk-naming 'chunk-[hash].[ext]'",
         "build:portal": "bun run clean:portal && bun run bundle:portal",
-        "build:rest": "bun build rest/static/rest/src/* --outdir rest/static/rest/dist --sourcemap --minify",
+        "clean:rest": "bun -e \"import { rm } from 'node:fs/promises'; await rm('rest/static/rest/dist', { recursive: true, force: true })\"",
+        "copy:rest": "bun -e \"import { cp, mkdir } from 'node:fs/promises'; await mkdir('rest/static/rest/dist/elements', { recursive: true }); await Promise.all(['web-components.min.js', 'styles.min.css'].map((f) => cp('node_modules/@stoplight/elements/' + f, 'rest/static/rest/dist/elements/' + f)))\"",
+        "build:rest": "bun run clean:rest && bun run copy:rest && bun build rest/static/rest/src/* --outdir rest/static/rest/dist --sourcemap --minify",
         "build": "bun run build:portal && bun run build:rest"
     },
     "dependencies": {
         "@fontsource/rubik": "5.3.0",
         "@fortawesome/fontawesome-free": "7.3.1",
         "@phosphor-icons/web": "2.1.2",
+        "@stoplight/elements": "9.0.30",
         "autoprefixer": "10.7.0",
         "bootstrap": "5.3.9",
         "d3": "7.9.2",
