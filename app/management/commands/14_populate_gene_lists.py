@@ -14,9 +14,10 @@ from app.models import Dataset, Gene, GeneList
 GENELIST_LOOKUP = {
     "adh": "Adhesion",
     "chr": "Chromatin",
-    "cil": "cilia",
-    "cyc": "Cyclins",
+    "cil": "Cilia",
+    "cycle": "Cyclin",
     "ion": "Ion channels",
+    "mus": "Muscle",
     "rbp": "RNA-binding proteins",
     "sig": "Signalling",
     "tfs": "Transcription factors",
@@ -33,6 +34,11 @@ class Command(BaseCommand):
             type=Path,
             required=True,
             help="YAML file containing dataset -> annotation mapping files.",
+        )
+        parser.add_argument(
+            "--code-map",
+            type=Path,
+            help="Optional TSV mapping phyloHPC species code -> dataset internal_id.",
         )
         parser.add_argument(
             "--dry-run",
@@ -64,7 +70,7 @@ class Command(BaseCommand):
             for genelist in GeneList.objects.all()
         }
 
-        dataset_cache = self.build_dataset_cache()
+        dataset_cache = self.build_dataset_cache(code_map=options.get("code_map"))
 
         # Cache genes by (species_id, gene_name).
         gene_cache = self.build_gene_cache()
@@ -91,7 +97,7 @@ class Command(BaseCommand):
         return config
 
     # Caches
-    def build_dataset_cache(self):
+    def build_dataset_cache(self, code_map=None):
         """Build lookup from the gene prefix to a Dataset."""
         cache = {}
         datasets = Dataset.objects.select_related("species").all()
@@ -112,6 +118,20 @@ class Command(BaseCommand):
             prefix4 = species_prefix[0] + species_prefix[3:]
 
             cache.setdefault(prefix4.lower(), dataset)
+
+        # Explicit phyloHPC species-code mapping (code -> internal_id).
+        if code_map is not None:
+            by_internal_id = {d.internal_id: d for d in datasets if d.internal_id}
+            for line in code_map.read_text().splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                code, internal_id = line.split()[:2]
+                dataset = by_internal_id.get(internal_id)
+                if dataset is None:
+                    self.stderr.write(self.style.WARNING(f"code-map: unknown dataset {internal_id}"))
+                    continue
+                cache.setdefault(code.lower(), dataset)
 
         return cache
 
@@ -138,12 +158,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(f"{filename}: skipped (unknown gene list)"))
             return
 
-        # Determine the dataset from the first gene.
-        #
-        # All genes in one file are expected to belong to the same
-        # dataset/species prefix.
-        dataset = None
-
         # Relationships to create.
         memberships = []
 
@@ -163,14 +177,11 @@ class Command(BaseCommand):
 
                 total += 1
 
-                # Determine dataset from the original gene ID.
+                # Files mix species: resolve the dataset per line.
+                dataset = self.find_dataset(gene_name, dataset_cache)
                 if dataset is None:
-                    dataset = self.find_dataset(gene_name, dataset_cache)
-
-                    if dataset is None:
-                        # We don't print individual missing genes.
-                        missing += 1
-                        continue
+                    missing += 1
+                    continue
 
                 # Apply annotation mapping if one exists for this dataset.
                 source_gene_name = self.map_gene_name(
