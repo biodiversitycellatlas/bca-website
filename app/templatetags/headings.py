@@ -43,6 +43,7 @@ def _render_heading(
     clipboard_button=True,
     data_dropdown=True,
     help=None,
+    report_url=None,
 ):
     """
     Heading to show copy link and data dropdown buttons
@@ -53,6 +54,7 @@ def _render_heading(
     - tag: heading tag (default: 'h1')
     - clipboard_button: show 'copy link' button (default: True)
     - data_dropdown: show 'data' dropwdown button (default: True)
+    - report_url: link to an HTML report shown as a button (default: None)
     """
 
     if tag == "h1":
@@ -70,14 +72,19 @@ def _render_heading(
         "help": help,
         "clipboard_button": clipboard_button,
         "data_dropdown": data_dropdown,
+        "report_url": report_url,
     }
 
 
 @register.inclusion_tag("app/components/heading.html", takes_context=True)
-def h1(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None):
-    return _render_heading(context, title, id, "h1", clipboard_button, data_dropdown, help=help)
+def h1(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None, report_url=None):
+    return _render_heading(
+        context, title, id, "h1", clipboard_button, data_dropdown, help=help, report_url=report_url
+    )
 
 
 @register.inclusion_tag("app/components/heading.html", takes_context=True)
-def h2(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None):
-    return _render_heading(context, title, id, "h2", clipboard_button, data_dropdown, help=help)
+def h2(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None, report_url=None):
+    return _render_heading(
+        context, title, id, "h2", clipboard_button, data_dropdown, help=help, report_url=report_url
+    )

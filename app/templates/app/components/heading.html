@@ -12,6 +12,15 @@
     <div class="d-flex ms-auto gap-2">
         {% load headings %}
 
+        {% if report_url %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ report_url }}"
+               target="_blank"
+               rel="noopener">
+                <i class="fa fa-file-code"></i> HTML report
+            </a>
+        {% endif %}
+
         {% if clipboard_button %}
             {% clipboard_button id %}
         {% endif %}
