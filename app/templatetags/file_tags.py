@@ -1,7 +1,7 @@
 """Custom Django template filters and tags for manipulating files."""
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
 from django import template
 
@@ -56,6 +56,6 @@ def file_last_modified(context, filename=None, date_format="%d %B %Y"):
 
     try:
         timestamp = os.path.getmtime(filename)
-        return datetime.fromtimestamp(timestamp).strftime(date_format)
+        return datetime.fromtimestamp(timestamp, tz=timezone.utc).strftime(date_format)
     except FileNotFoundError:
         return "Unknown"
