@@ -66,6 +66,11 @@ class MarkdownRenderer(mistune.HTMLRenderer):
     def block_code(self, code, info=None):
         """Add syntax highlight in code blocks."""
 
+        # Render Mermaid diagrams client-side
+        if info == "mermaid":
+            block = "<pre class='mermaid'>" + mistune.escape(code) + "</pre>"
+            return block
+
         block = "<pre><code>" + mistune.escape(code) + "</code></pre>"
         if info:
             try:
