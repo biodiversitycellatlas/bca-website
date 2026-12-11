@@ -590,7 +590,11 @@ class FileMixin(models.Model):
     @property
     def ext(self):
         """Return filename extension."""
-        return Path(self.file.name).suffix.lstrip(".")
+        path = Path(self.file.name)
+        name = path.name
+        if name.lower().endswith((".gz", ".gzip", ".bz2", ".zst", ".xz")):
+            name = name[: -len(path.suffix)]
+        return Path(name).suffix.lstrip(".")
 
     @property
     def filename(self):

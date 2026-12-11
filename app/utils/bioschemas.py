@@ -227,6 +227,8 @@ def build_species_file_distributions(request, species_list):
         for each in species.files.all():
             url = each.file.url
             ext = (each.ext or "").lower()
+            if not ext and each.file.name.lower().endswith(".gz"):
+                ext = "gz"
             downloads.append(
                 build_data_download(
                     request,
