@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='datasetfile',
             name='type',
-            field=models.CharField(choices=[('singlecell_umifrac', 'singlecell_umifrac'), ('functional-annotation', 'Functional annotation'), ('gene-annotation', 'Gene annotation'), ('gene-annotation-geneext', 'Gene annotation (GeneExt)'), ('preprocessing-report', 'Preprocessing report')], help_text='File type.', max_length=255),
+            field=models.CharField(choices=[('singlecell_umifrac', 'UMI fractions (single-cell)'), ('functional-annotation', 'Functional annotation'), ('gene-annotation', 'Gene annotation'), ('gene-annotation-geneext', 'Gene annotation (GeneExt)'), ('preprocessing-report', 'Preprocessing report')], help_text='File type.', max_length=255),
         ),
         migrations.AlterField(
             model_name='globalfile',

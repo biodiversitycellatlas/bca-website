@@ -640,7 +640,7 @@ class DatasetFile(FileMixin):
 
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="files")
     file_types = {
-        "singlecell_umifrac": "singlecell_umifrac",
+        "singlecell_umifrac": "UMI fractions (single-cell)",
         "functional-annotation": "Functional annotation",
         "gene-annotation": "Gene annotation",
         "gene-annotation-geneext": "Gene annotation (GeneExt)",
