@@ -24,17 +24,24 @@ class Command(BaseCommand):
             required=True,
             help="Directory to recursively search for gene correlation pickle files.",
         )
+        parser.add_argument("--replace", action="store_true", help="Delete existing correlations for the dataset before loading.")
+        parser.add_argument("--dataset", help="Only load the pickle file for this dataset internal_id.")
         parser.add_argument("--dry-run", action="store_true", help="Process files without modifying the database.")
 
     def handle(self, *args, **options):
         directory = options["dir"].resolve()
         dry_run = options["dry_run"]
+        replace = options["replace"]
+        dataset_filter = options["dataset"]
 
         if not directory.is_dir():
             self.stdout.write(self.style.ERROR(f"Directory does not exist: {directory}"))
             return
 
         files = sorted(directory.rglob(f"*{FILE_SUFFIX}"))
+
+        if dataset_filter:
+            files = [f for f in files if f.name[: -len(FILE_SUFFIX)] == dataset_filter]
 
         if not files:
             self.stdout.write(self.style.WARNING(f"No correlation files found in {directory}"))
@@ -46,9 +53,9 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("DRY RUN: database will not be modified."))
 
         for path in files:
-            self.load_file(path, dry_run=dry_run)
+            self.load_file(path, dry_run=dry_run, replace=replace)
 
-    def load_file(self, path, dry_run=False):
+    def load_file(self, path, dry_run=False, replace=False):
         filename = path.name
         internal_id = filename[: -len(FILE_SUFFIX)]
 
@@ -62,11 +69,20 @@ class Command(BaseCommand):
             return
 
         species = dataset.species
-        # Skip species that already has correlations.
-        if GeneCorrelation.objects.filter(dataset__species=species).exists():
-            msg = f"{filename}: correlations already loaded for {species.scientific_name}; skipping."
+        # Skip datasets that already have correlations (per dataset, not per species).
+        existing = GeneCorrelation.objects.filter(dataset=dataset).exists()
+
+        if existing and not replace:
+            msg = f"{filename}: correlations already loaded for {internal_id}; skipping (use --replace to reload)."
             self.stdout.write(self.style.WARNING(msg))
             return
+
+        if replace and existing:
+            if dry_run:
+                self.stdout.write(f"{filename}: DRY RUN: would delete existing correlations for {internal_id}.")
+            else:
+                deleted = GeneCorrelation.objects.filter(dataset=dataset).delete()[0]
+                self.stdout.write(f"{filename}: deleted {deleted:,} existing correlation rows")
 
         self.stdout.write(f"{filename}: loading correlations for {species.scientific_name}")
 
