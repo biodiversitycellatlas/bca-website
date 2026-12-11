@@ -43,7 +43,7 @@ class Command(BaseCommand):
         }
 
     def check_files(self, files):
-        return [files[key].name for key in ("cytotrace", "counts", "genes", "cells") if not files[key].exists()]
+        return [files[key].name for key in ("counts", "genes", "cells") if not files[key].exists()]
 
     def get_dataset(self, internal_id):
         return models.Dataset.objects.filter(internal_id=internal_id).first()
@@ -63,24 +63,11 @@ class Command(BaseCommand):
         df["CytoTRACE"] = pd.to_numeric(df["CytoTRACE"], errors="coerce")
         return df.dropna(subset=["CytoTRACE"])
 
-    def median_sparse_column(self, data, n_rows):
-        if len(data) == 0:
-            return 0.0
-        return float(np.median(data))
+    def calculate_cell_total_umis(self, matrix):
+        # Per-cell value is the total (sum) of UMI counts across genes.
+        return np.asarray(matrix.sum(axis=0)).ravel().astype(float)
 
-    def calculate_cell_median_umis(self, matrix):
-        matrix = matrix.tocsc()
-        matrix.sort_indices()
-        n_genes, n_cells = matrix.shape
-        medians = np.zeros(n_cells, dtype=float)
-
-        for cell_idx in range(n_cells):
-            start, end = matrix.indptr[cell_idx], matrix.indptr[cell_idx + 1]
-            medians[cell_idx] = self.median_sparse_column(matrix.data[start:end], n_genes)
-
-        return medians
-
-    def update_single_cells(self, dataset, cell_names, cell_records, cytotrace, median_umis):
+    def update_single_cells(self, dataset, cell_names, cell_records, cytotrace, median_umis, cytotrace_only=False):
         objects = []
 
         for cell_idx, cell_name in enumerate(cell_names):
@@ -105,7 +92,8 @@ class Command(BaseCommand):
                 objects.append(cell)
 
         if objects:
-            models.SingleCell.objects.bulk_update(objects, ["median_umis", "cytotrace"], batch_size=10000)
+            fields = ["cytotrace"] if cytotrace_only else ["median_umis", "cytotrace"]
+            models.SingleCell.objects.bulk_update(objects, fields, batch_size=10000)
 
         return objects
 
@@ -130,7 +118,7 @@ class Command(BaseCommand):
 
         return metacell_values
 
-    def update_metacells(self, dataset, metacell_values):
+    def update_metacells(self, dataset, metacell_values, cytotrace_only=False):
         if not metacell_values:
             return
 
@@ -148,15 +136,22 @@ class Command(BaseCommand):
                 metacell.median_umis = float(np.median(values["median_umis"]))
 
         if objects:
-            models.Metacell.objects.bulk_update(objects, ["cytotrace", "median_umis"], batch_size=10000)
+            fields = ["cytotrace"] if cytotrace_only else ["cytotrace", "median_umis"]
+            models.Metacell.objects.bulk_update(objects, fields, batch_size=10000)
 
-    def populate_dataset(self, cytotrace_dir, counts_dir, internal_id):
+    def populate_dataset(self, cytotrace_dir, counts_dir, internal_id, cytotrace_only=False):
         files = self.get_files(cytotrace_dir, counts_dir, internal_id)
-        missing = self.check_files(files)
 
-        if missing:
-            print(f"[SKIP] {internal_id}: missing {', '.join(missing)}")
-            return
+        if cytotrace_only:
+            if not files["cytotrace"].exists():
+                print(f"[SKIP] {internal_id}: missing {files['cytotrace'].name}")
+                return
+        else:
+            missing = self.check_files(files)
+
+            if missing:
+                print(f"[SKIP] {internal_id}: missing {', '.join(missing)}")
+                return
 
         dataset = self.get_dataset(internal_id)
         if dataset is None:
@@ -165,57 +160,63 @@ class Command(BaseCommand):
 
         print(f"[LOAD] {internal_id}")
 
-        cell_names = self.read_lines(files["cells"])
-        gene_names = self.read_lines(files["genes"])
         cell_records = self.get_single_cells(dataset)
-
-        print(f"  Cells in matrix: {len(cell_names):,}")
-        print(f"  Genes in matrix: {len(gene_names):,}")
         print(f"  Single cells in database: {len(cell_records):,}")
 
         if not cell_records:
             print(f"[SKIP] {internal_id}: no single cells found in database")
             return
 
-        print("  Reading CytoTRACE...")
-        cytotrace_df = self.read_cytotrace(files["cytotrace"])
-        cytotrace = dict(zip(cytotrace_df["cell"], cytotrace_df["CytoTRACE"]))
-        print(f"  CytoTRACE values: {len(cytotrace):,}")
+        if files["cytotrace"].exists():
+            print("  Reading CytoTRACE...")
+            cytotrace_df = self.read_cytotrace(files["cytotrace"])
+            cytotrace = dict(zip(cytotrace_df["cell"], cytotrace_df["CytoTRACE"]))
+            print(f"  CytoTRACE values: {len(cytotrace):,}")
+        else:
+            print("  No CytoTRACE file, skipping")
+            cytotrace = None
 
-        print("  Reading counts matrix...")
-        counts = mmread(files["counts"])
+        if cytotrace_only:
+            if not cytotrace:
+                print(f"[SKIP] {internal_id}: no CytoTRACE values")
+                return
+            cell_names = list(cytotrace)
+            median_umis = None
+        else:
+            print("  Reading counts matrix...")
+            counts = mmread(files["counts"])
 
-        expected_shape = (len(gene_names), len(cell_names))
-        if counts.shape != expected_shape:
-            raise ValueError(
-                f"Counts matrix shape {counts.shape} does not match "
-                f"{len(gene_names)} genes x {len(cell_names)} cells"
-            )
+            expected_shape = (len(gene_names), len(cell_names))
+            if counts.shape != expected_shape:
+                raise ValueError(
+                    f"Counts matrix shape {counts.shape} does not match "
+                    f"{len(gene_names)} genes x {len(cell_names)} cells"
+                )
 
-        print(f"  Counts matrix: {counts.shape[0]:,} genes x {counts.shape[1]:,} cells")
-        print(f"  Non-zero entries: {counts.nnz:,}")
+            print(f"  Counts matrix: {counts.shape[0]:,} genes x {counts.shape[1]:,} cells")
+            print(f"  Non-zero entries: {counts.nnz:,}")
 
-        counts = counts.tocsc()
-        counts.sort_indices()
+            counts = counts.tocsc()
+            counts.sort_indices()
 
-        print("  First 10 cells - non-zero UMI values:")
+            print("  First 10 cells - non-zero UMI values:")
 
-        for cell_idx in range(min(10, counts.shape[1])):
-            start = counts.indptr[cell_idx]
-            end = counts.indptr[cell_idx + 1]
-            values = counts.data[start:end]
+            for cell_idx in range(min(10, counts.shape[1])):
+                start = counts.indptr[cell_idx]
+                end = counts.indptr[cell_idx + 1]
+                values = counts.data[start:end]
 
-            print(
-                f"    Cell {cell_idx + 1} ({cell_names[cell_idx]}): "
-                f"{len(values):,} non-zero genes, "
-                f"UMIs = {values.tolist()}"
-            )
+                print(
+                    f"    Cell {cell_idx + 1} ({cell_names[cell_idx]}): "
+                    f"{len(values):,} non-zero genes, "
+                    f"UMIs = {values.tolist()}"
+                )
 
-        print("  Calculating median UMI per cell...")
-        median_umis = self.calculate_cell_median_umis(counts)
+            print("  Calculating total UMI per cell...")
+            median_umis = self.calculate_cell_total_umis(counts)
 
         print("  Updating single-cell values...")
-        updated_cells = self.update_single_cells(dataset, cell_names, cell_records, cytotrace, median_umis)
+        updated_cells = self.update_single_cells(dataset, cell_names, cell_records, cytotrace, median_umis, cytotrace_only)
         print(f"  Updated single cells: {len(updated_cells):,}")
 
         print("  Calculating metacell medians...")
@@ -223,17 +224,17 @@ class Command(BaseCommand):
         print(f"  Metacells with values: {len(metacell_values):,}")
 
         print("  Updating metacells...")
-        self.update_metacells(dataset, metacell_values)
+        self.update_metacells(dataset, metacell_values, cytotrace_only)
 
         print(f"[DONE] {internal_id}")
 
-    def populate(self, cytotrace_dir, counts_dir):
-        datasets = self.find_datasets(cytotrace_dir)
-        print(f"Found {len(datasets)} datasets.")
+    def populate(self, cytotrace_dir, counts_dir, dataset_ids=None, cytotrace_only=False):
+        datasets = dataset_ids if dataset_ids else self.find_datasets(cytotrace_dir)
+        print(f"Processing {len(datasets)} datasets.")
 
         for internal_id in datasets:
             try:
-                self.populate_dataset(cytotrace_dir, counts_dir, internal_id)
+                self.populate_dataset(cytotrace_dir, counts_dir, internal_id, cytotrace_only)
             except Exception as exc:
                 print(f"[ERROR] {internal_id}: {exc}")
                 raise
@@ -241,6 +242,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("cytotrace_dir", help="Directory containing CytoTRACE files.")
         parser.add_argument("counts_dir", help="Directory containing single-cell expression files.")
+        parser.add_argument("--dataset", action="append", help="Dataset internal_id (repeatable); skips the directory scan.")
+        parser.add_argument("--cytotrace-only", action="store_true", help="Only write CytoTRACE values; skip the counts matrix and do not touch median UMIs.")
 
     def handle(self, *args, **options):
-        self.populate(options["cytotrace_dir"], options["counts_dir"])
+        self.populate(options["cytotrace_dir"], options["counts_dir"], options["dataset"], options["cytotrace_only"])
