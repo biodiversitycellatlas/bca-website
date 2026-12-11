@@ -14,10 +14,7 @@ def get_file_type(queryset, key):
     return queryset.filter(type=key).first()
 
 
-DATASET_REFERENCE_FILE_TYPES = "gene-annotation,gene-annotation-geneext,functional-annotation,preprocessing-report"
-
-
-def reference_rows(files, file_types):
+def file_rows(files, file_types):
     """Build one {'label', 'file'} row per comma-separated file type."""
     types = files.model.file_types
     return [
@@ -27,9 +24,12 @@ def reference_rows(files, file_types):
 
 
 @register.inclusion_tag("app/components/files/file_list.html")
-def dataset_file_list(dataset, file_types=DATASET_REFERENCE_FILE_TYPES):
-    """Render a dataset's reference files as a nested list."""
-    rows = [row for row in reference_rows(dataset.files.all(), file_types) if row["file"]]
+def dataset_file_list(dataset, file_types=None):
+    """Render a dataset's files as a nested list (all types by default)."""
+    files = dataset.files.all()
+    if file_types is None:
+        file_types = ",".join(files.model.file_types)
+    rows = [row for row in file_rows(files, file_types) if row["file"]]
     return {"rows": rows}
 
 
