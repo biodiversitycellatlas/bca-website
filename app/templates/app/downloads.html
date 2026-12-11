@@ -103,24 +103,29 @@ Downloads page
         <div id="global">
             {% h2 "Global files" id='global' data_dropdown=False %}
 
-            <table id="global_table" class="display nowrap w-100">
-                <thead>
-                    <tr>
-                        <th>File</th>
-                        <th>Download</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for file in global_files %}
-                        <tr>
-                            <td>{{ file.get_type_display }}</td>
-                            <td>
-                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="row row-cols-2 row-cols-md-auto g-4 mt-0 mb-4">
+                {% with file=global_files|get_file_type:"go-basic-obo" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Gene ontology" description="Standardized vocabulary for genes, proteins and biological processes." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% with file=global_files|get_file_type:"tree-of-life" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Tree of Life" description="Phylogenetic tree of all BCA species (Newick format)." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% with file=global_files|get_file_type:"orthology" %}
+                    {% if file %}
+                        <div class="col">
+                            {% file_card file=file title="Orthology assignments" description="Orthology assignments between BCA species." %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            </div>
         </div>
 
         <hr />
@@ -215,7 +220,7 @@ Downloads page
 
         <script type="module">
             import { renderTables } from "{% static 'app/dist/downloads.js' %}";
-            renderTables("#global_table, #species_table, #dataset_table");
+            renderTables("#species_table, #dataset_table");
         </script>
 
     </div>
