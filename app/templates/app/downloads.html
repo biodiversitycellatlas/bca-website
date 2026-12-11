@@ -159,7 +159,8 @@ Downloads page
                                     {% with file=species.files.all|get_file_type:file_type %}
                                         <td>
                                             {% if file %}
-                                                <a href="{{ file.file.url }}" download="{{ file.filename }}">{{ file.ext.upper }}</a>
+                                                <a href="{{ file.file.url }}"
+                                                   download="{{ file.filename }}">{{ file.ext.upper }}</a>
                                             {% else %}
                                                 –
                                             {% endif %}
