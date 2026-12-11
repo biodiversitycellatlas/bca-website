@@ -23,6 +23,11 @@ class Command(BaseCommand):
             help="Directory containing flattened_tree_metacell_order.tsv files.",
         )
         parser.add_argument(
+            "--dataset",
+            default=None,
+            help="Only process this dataset internal_id. Example: --dataset acrmil01",
+        )
+        parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Parse and validate files without modifying the database.",
@@ -37,6 +42,10 @@ class Command(BaseCommand):
             raise CommandError(f"Directory does not exist: {directory}")
 
         files = sorted(directory.glob(f"*{self.FILE_SUFFIX}"))
+
+        dataset_id = options.get("dataset")
+        if dataset_id:
+            files = [path for path in files if path.name == f"{dataset_id}{self.FILE_SUFFIX}"]
 
         if not files:
             self.stdout.write(
