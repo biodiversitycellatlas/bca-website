@@ -17,10 +17,7 @@ def get_file_type(queryset, key):
 def file_rows(files, file_types):
     """Build one {'label', 'file'} row per comma-separated file type."""
     types = files.model.file_types
-    return [
-        {"label": types.get(key, key), "file": files.filter(type=key).first()}
-        for key in file_types.split(",")
-    ]
+    return [{"label": types.get(key, key), "file": files.filter(type=key).first()} for key in file_types.split(",")]
 
 
 @register.inclusion_tag("app/components/files/file_list.html")
