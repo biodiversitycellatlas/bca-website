@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("app", "0025_functional_annotation"),
-    
+    ]
 
     operations = [
         migrations.AlterModelOptions(
