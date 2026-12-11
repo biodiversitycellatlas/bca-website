@@ -78,13 +78,9 @@ def _render_heading(
 
 @register.inclusion_tag("app/components/heading.html", takes_context=True)
 def h1(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None, report_url=None):
-    return _render_heading(
-        context, title, id, "h1", clipboard_button, data_dropdown, help=help, report_url=report_url
-    )
+    return _render_heading(context, title, id, "h1", clipboard_button, data_dropdown, help=help, report_url=report_url)
 
 
 @register.inclusion_tag("app/components/heading.html", takes_context=True)
 def h2(context, title, id=None, clipboard_button=True, data_dropdown=True, help=None, report_url=None):
-    return _render_heading(
-        context, title, id, "h2", clipboard_button, data_dropdown, help=help, report_url=report_url
-    )
+    return _render_heading(context, title, id, "h2", clipboard_button, data_dropdown, help=help, report_url=report_url)
