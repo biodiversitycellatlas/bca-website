@@ -566,6 +566,8 @@ class FileMixin(models.Model):
     file = models.FileField(help_text="File.")
     type = models.CharField(max_length=255, help_text="File type.")
 
+    compression_suffixes = (".gz", ".gzip", ".bz2", ".zst", ".xz")
+
     class Meta:
         abstract = True
 
@@ -588,18 +590,23 @@ class FileMixin(models.Model):
         return self.type
 
     @property
+    def compression(self):
+        """Return the trailing compression suffix, e.g. '.gz', or '' if none."""
+        name = Path(self.file.name).name.lower()
+        return next((suffix for suffix in self.compression_suffixes if name.endswith(suffix)), "")
+
+    @property
     def ext(self):
-        """Return filename extension."""
-        path = Path(self.file.name)
-        name = path.name
-        if name.lower().endswith((".gz", ".gzip", ".bz2", ".zst", ".xz")):
-            name = name[: -len(path.suffix)]
+        """Return filename extension, without the compression suffix."""
+        name = Path(self.file.name).name
+        if self.compression:
+            name = name[: -len(self.compression)]
         return Path(name).suffix.lstrip(".")
 
     @property
     def filename(self):
-        """Return filename."""
-        return f"{self}.{self.ext}"
+        """Return suggested download filename, including the compression suffix."""
+        return f"{self}.{self.ext}{self.compression}"
 
     def __str__(self):
         """String representation."""

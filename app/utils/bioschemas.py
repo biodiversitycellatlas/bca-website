@@ -12,6 +12,8 @@ profile versions in one place. Nested nodes never carry their own
 only.
 """
 
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.urls import NoReverseMatch, reverse
@@ -225,14 +227,12 @@ def build_species_file_distributions(request, species_list):
     downloads = []
     for species in species_list or []:
         for each in species.files.all():
-            url = each.file.url
-            ext = (each.ext or "").lower()
-            if not ext and each.file.name.lower().endswith(".gz"):
-                ext = "gz"
+            # Use the stored extension so compressed files claim application/gzip
+            ext = Path(each.file.name).suffix.lstrip(".").lower()
             downloads.append(
                 build_data_download(
                     request,
-                    url,
+                    each.file.url,
                     name=each.label,
                     fmt=FILE_FORMATS.get(ext, DEFAULT_FILE_FORMAT),
                     description=each.get_type_display(),
