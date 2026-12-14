@@ -29,9 +29,9 @@ jobs:
                   persist-credentials: false
 
             - name: Set up QEMU binfmt handlers
-              run: |
-                  sudo podman run --privileged --rm docker.io/tonistiigi/binfmt --uninstall 'qemu-*'
-                  sudo podman run --privileged --rm docker.io/tonistiigi/binfmt --install all
+              uses: docker/setup-qemu-action@v4.4.0
+              with:
+                   platforms: all
 
             - name: Container meta
               id: meta
@@ -44,18 +44,18 @@ jobs:
                       ghcr.io/${{ github.repository }}
 
             - name: Log in to GitHub Container Registry
-              env:
-                  REGISTRY_USER: ${{ github.actor }}
-                  REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              run: |
-                  echo "$REGISTRY_TOKEN" | podman login ghcr.io -u "$REGISTRY_USER" --password-stdin
+              uses: redhat-actions/podman-login@v1
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Log in to Docker Hub
-              env:
-                  REGISTRY_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-                  REGISTRY_TOKEN: ${{ secrets.DOCKERHUB_PASSWORD }}
-              run: |
-                  echo "$REGISTRY_TOKEN" | podman login dhi.io -u "$REGISTRY_USER" --password-stdin
+            - name: Log in to Docker Hardened Images
+              uses: redhat-actions/podman-login@v1
+              with:
+                   registry: dhi.io
+                   username: ${{ secrets.DOCKERHUB_USERNAME }}
+                   password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
             - name: Build and push
               env:
