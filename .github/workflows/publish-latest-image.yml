@@ -1,0 +1,83 @@
+---
+name: Publish container image
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - main
+        tags:
+            - "v*"
+
+permissions:
+    packages: write
+    contents: read
+
+jobs:
+    push_to_registries:
+        name: Push container image to registries
+        runs-on: ubuntu-latest
+        environment:
+            name: test
+            deployment: false
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7.0.1
+              with:
+                  submodules: recursive
+                  persist-credentials: false
+
+            - name: Set up QEMU binfmt handlers
+              uses: docker/setup-qemu-action@v4.4.0
+              with:
+                  platforms: all
+
+            - name: Container meta
+              id: meta
+              uses: docker/metadata-action@v6.2.0
+              with:
+                  labels: |
+                      org.opencontainers.image.vendor=Centre for Genomic Regulation
+                      org.opencontainers.image.authors="Biodiversity Cell Atlas <bca@biodiversitycellatlas.org>"
+                  images: |
+                      ghcr.io/${{ github.repository }}
+
+            - name: Log in to GitHub Container Registry
+              uses: redhat-actions/podman-login@v1
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Log in to Docker Hardened Images
+              uses: redhat-actions/podman-login@v1
+              with:
+                  registry: dhi.io
+                  username: ${{ secrets.DOCKERHUB_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+            - name: Build and push
+              env:
+                  TAGS: ${{ steps.meta.outputs.tags }}
+                  LABELS: ${{ steps.meta.outputs.labels }}
+              run: |
+                  set -euo pipefail
+
+                  # Turn the newline-separated labels into --label args
+                  label_args=()
+                  while IFS= read -r label; do
+                      [ -n "$label" ] && label_args+=(--label "$label")
+                  done <<< "$LABELS"
+
+                  # Build a multi-arch manifest list under a local name
+                  podman build \
+                      --platform linux/amd64,linux/arm64 \
+                      --target prod \
+                      --manifest localbuild \
+                      "${label_args[@]}" \
+                      .
+
+                  # Push the manifest list (all architectures) to every tag
+                  while IFS= read -r tag; do
+                      [ -n "$tag" ] && podman manifest push --all localbuild "docker://$tag"
+                  done <<< "$TAGS"
