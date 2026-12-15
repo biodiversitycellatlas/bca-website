@@ -31,7 +31,7 @@ jobs:
             - name: Set up QEMU binfmt handlers
               uses: docker/setup-qemu-action@v4.4.0
               with:
-                   platforms: all
+                  platforms: all
 
             - name: Container meta
               id: meta
