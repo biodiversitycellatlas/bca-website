@@ -53,9 +53,9 @@ jobs:
             - name: Log in to Docker Hardened Images
               uses: redhat-actions/podman-login@v1
               with:
-                   registry: dhi.io
-                   username: ${{ secrets.DOCKERHUB_USERNAME }}
-                   password: ${{ secrets.DOCKERHUB_PASSWORD }}
+                  registry: dhi.io
+                  username: ${{ secrets.DOCKERHUB_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
             - name: Build and push
               env:
