@@ -38,12 +38,13 @@ jobs:
             - name: Set up Podman Compose
               uses: webgtx/setup-podman-compose@v1
 
-            - name: Activate podman sockets
+            - name: Configure podman sockets
               run: |
                   systemctl --user enable podman.socket
                   systemctl --user enable podman
                   systemctl --user start podman.socket
                   systemctl --user start podman
+                  echo "net.ipv4.ip_unprivileged_port_start=80" >> /etc/sysctl.conf
 
             - name: Build from Dockerfile
               run: podman compose build
