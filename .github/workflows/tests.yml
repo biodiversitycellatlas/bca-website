@@ -35,8 +35,15 @@ jobs:
                   username: ${{ secrets.DOCKERHUB_USERNAME }}
                   password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-            - name: Set up Docker Compose
+            - name: Set up Podman Compose
               uses: webgtx/setup-podman-compose@v1
+
+            - name: Activate podman sockets
+              run: |
+                  systemctl --user enable podman.socket
+                  systemctl --user enable podman
+                  systemctl --user start podman.socket
+                  systemctl --user start podman
 
             - name: Build from Dockerfile
               run: podman compose build
