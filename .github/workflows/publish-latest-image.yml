@@ -5,7 +5,6 @@ on:
     push:
         branches:
             - main
-            - docker2podman
         tags:
             - "v*"
 
