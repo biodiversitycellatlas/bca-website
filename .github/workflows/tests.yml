@@ -38,7 +38,7 @@ jobs:
             - name: Set up Podman Compose
               uses: webgtx/setup-podman-compose@v1
 
-            - name: Configure podman sockets
+            - name: Configure podman sockets and port
               run: |
                   systemctl --user enable podman.socket
                   systemctl --user enable podman
