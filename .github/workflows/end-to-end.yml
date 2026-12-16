@@ -35,26 +35,34 @@ jobs:
                   username: ${{ secrets.DOCKERHUB_USERNAME }}
                   password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-            - name: Set up Docker Compose
-              uses: docker/setup-compose-action@v2.4.0
+            - name: Set up Podman Compose
+              uses: webgtx/setup-podman-compose@v1
+
+            - name: Configure podman sockets and port
+              run: |
+                  systemctl --user enable podman.socket
+                  systemctl --user enable podman
+                  systemctl --user start podman.socket
+                  systemctl --user start podman
+                  sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
 
             - name: Build from Dockerfiles
-              run: docker compose build
+              run: podman compose build
 
             - name: Build E2E image
-              run: docker compose build e2e
+              run: podman compose build e2e
 
             - name: Start and wait for services
-              run: docker compose up -d --wait --wait-timeout 180
+              run: podman compose up -d --wait --wait-timeout 180
               env:
                   ENVIRONMENT: test
 
             - name: Create test database
-              run: docker compose exec web python manage.py createtestdb
+              run: podman compose exec web python manage.py createtestdb
 
             - name: Run tests with Playwright
               run: |
-                  docker compose run --rm e2e pytest --tracing retain-on-failure \
+                  podman compose run --rm e2e pytest --tracing retain-on-failure \
                       --browser firefox --browser chromium e2e/ -v
 
             - name: Upload artifacts
