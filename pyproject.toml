@@ -49,7 +49,7 @@ dependencies = [
     "drf-orjson-renderer==1.8.0",
     # GO and Pfam enrichment
     "GOATOOLS==1.6.9",
-    "scikit-learn==1.9.1",
+    "scikit-learn==1.10.0",
     # Monitoring
     "django-prometheus==2.5.0",
 ]
