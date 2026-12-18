@@ -230,7 +230,7 @@ class GeneOntologyEnrichmentService:
                     discard, reason = self._prune_parent_child_GO_terms(go_parent, go_child)
                 # Remove first term (deterministic tie-breaker)
                 else:
-                    discard = random.choice([go_i, go_j])
+                    discard = random.choice([go_i, go_j])  # nosec B311
                     reason = "randomness"
 
                 logger.debug(f"Discarded {discard.GO} for", reason)
