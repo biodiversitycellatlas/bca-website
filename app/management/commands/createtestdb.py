@@ -394,7 +394,7 @@ class Command(BaseCommand):
         return output_file
 
     def create_diamond_database(self, species, input_file, output_file):
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603
             ["/usr/bin/diamond", "makedb", "--in", input_file, "--db", output_file],
             capture_output=True,
             text=True,
