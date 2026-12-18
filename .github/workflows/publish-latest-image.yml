@@ -43,14 +43,14 @@ jobs:
                       ghcr.io/${{ github.repository }}
 
             - name: Log in to GitHub Container Registry
-              uses: redhat-actions/podman-login@v1
+              uses: redhat-actions/podman-login@v2
               with:
                   registry: ghcr.io
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Log in to Docker Hardened Images
-              uses: redhat-actions/podman-login@v1
+              uses: redhat-actions/podman-login@v2
               with:
                   registry: dhi.io
                   username: ${{ secrets.DOCKERHUB_USERNAME }}
