@@ -691,7 +691,8 @@ export function loadMenuActions(id, table, species, maxFileSize) {
             } else {
                 $(this).addClass("d-none");
             }
-            title.html(highlightMatch(title.text(), query));
+            // title.html(highlightMatch(title.text(), query));
+            title.replaceChildren(highlightMatch(title.text(), query) ?? "");
         });
     });
 }

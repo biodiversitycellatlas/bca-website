@@ -6,15 +6,42 @@
  * Highlights all occurrences of a query within a given text.
  * Wraps matches in a <span> with class 'search-highlight'.
  *
- * @param {string|null} content - Text to search within.
- * @param {string} query - Substring to highlight.
- * @returns {string|null} Content with highlighted matches (or null if null content).
+ * @param {string|null} content - Plain text to search within.
+ * @param {string} query - Substring to highlight (matched literally, case-insensitive).
+ * @returns {DocumentFragment|null} Fragment containing text nodes and highlight spans
+ *   (or null if content is null).
  */
 export function highlightMatch(content, query) {
-    if (content === null) return content;
+    if (content === null) return null;
 
-    const regex = new RegExp(`(?<!<)(${query})(?![^<>]*>)`, "gi");
-    return content.replace(regex, "<span class='search-highlight'>$1</span>");
+    const fragment = document.createDocumentFragment();
+
+    if (!query) {
+        fragment.append(content);
+        return fragment;
+    }
+
+    // Escape regex metacharacters so the query is matched literally
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "gi");
+
+    let lastIndex = 0;
+    for (const match of content.matchAll(regex)) {
+        if (match.index > lastIndex) {
+            fragment.append(content.slice(lastIndex, match.index));
+        }
+        const span = document.createElement("span");
+        span.className = "search-highlight";
+        span.textContent = match[0];
+        fragment.append(span);
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < content.length) {
+        fragment.append(content.slice(lastIndex));
+    }
+
+    return fragment;
 }
 
 /**
