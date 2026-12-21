@@ -20,7 +20,6 @@ services:
             args:
                 PLAUSIBLE_SCRIPT_URL: ${PLAUSIBLE_SCRIPT_URL}
         env_file: [.env]
-#        entrypoint: [ '/bin/sh', '-c', 'export url=$$(cat /run/secrets/GHOST_URL)' ]
         expose:
             - "2368"
         volumes:
@@ -55,8 +54,6 @@ services:
             - source: PLAUSIBLE_SCRIPT_URL
               target: PLAUSIBLE_SCRIPT_URL
               type: env
-
-
 
     mailpit:
         image: docker.io/axllent/mailpit:v1.34.1
@@ -100,7 +97,6 @@ services:
             retries: 5
             start_period: 30s
 
-
     db:
         image: dhi.io/postgres:18.1-debian13-dev
         shm_size: 1g
@@ -116,7 +112,6 @@ services:
             - POSTGRES_USER
             - POSTGRES_PASSWORD
         environment:
-            PGUSER_FILE: /run/secrets/POSTGRES_USER
             POSTGRES_DB_FILE: /run/secrets/POSTGRES_DB
             POSTGRES_HOST_FILE: /run/secrets/POSTGRES_HOST
             POSTGRES_PORT_FILE: /run/secrets/POSTGRES_PORT
@@ -125,7 +120,6 @@ services:
         ports:
             - "${DB_PORT:-5432}:5432"
         profiles: ["db"]
-
 
 volumes:
     db_data:

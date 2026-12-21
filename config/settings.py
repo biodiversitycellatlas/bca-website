@@ -19,7 +19,7 @@ import orjson
 
 from rest.settings import sort_api_tags
 
-from .pre_settings import get_diamond_version, get_env, get_goatools_version, get_latest_git_tag, get_file_content
+from .pre_settings import get_diamond_version, get_env, get_file_content, get_goatools_version, get_latest_git_tag
 
 # GLOBAL VARIABLES: registered in context_processors.py
 BCA_DOMAIN = "biodiversitycellatlas.org"

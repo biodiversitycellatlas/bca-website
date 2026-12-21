@@ -86,4 +86,4 @@ def get_env(key, default=None, **kwargs):
 
 def get_file_content(path: str):
     with open(path, "r") as f:
-        return f.read().rstrip('\n')
+        return f.read().rstrip("\n")
