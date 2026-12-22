@@ -108,6 +108,8 @@ secrets:
         external: true
     PLAUSIBLE_BASE_URL:
         external: true
+    PLAUSIBLE_DATABASE_URL:
+        external: true
     PLAUSIBLE_MAILER_EMAIL:
         external: true
     PLAUSIBLE_SMTP_HOST_SSL_ENABLED:
