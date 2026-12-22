@@ -122,3 +122,5 @@ secrets:
         external: true
     PLAUSIBLE_CLICKHOUSE_DATABASE_URL:
         external: true
+    PLAUSIBLE_SECRET_KEY_BASE:
+        external: true
