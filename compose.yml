@@ -51,6 +51,9 @@ services:
             - source: GHOST_URL
               target: GHOST_URL
               type: env
+            - source: GHOST_HOSTNAME
+              target: GHOST_HOSTNAME
+              type: env
             - source: PLAUSIBLE_SCRIPT_URL
               target: PLAUSIBLE_SCRIPT_URL
               type: env
@@ -142,6 +145,8 @@ secrets:
     POSTGRES_USER:
         external: true
     POSTGRES_PASSWORD:
+        external: true
+    GHOST_HOSTNAME:
         external: true
     GHOST_URL:
         external: true
