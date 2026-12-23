@@ -48,15 +48,15 @@ services:
             - GHOST_MAIL_OPTIONS_PORT
             - GHOST_MAIL_TRANSPORT
             - GHOST_MAIL_FROM
-            - source: GHOST_URL
-              target: GHOST_URL
-              type: env
-            - source: GHOST_HOSTNAME
-              target: GHOST_HOSTNAME
-              type: env
-            - source: PLAUSIBLE_SCRIPT_URL
-              target: PLAUSIBLE_SCRIPT_URL
-              type: env
+              #- source: GHOST_URL
+              #target: GHOST_URL
+              #type: env
+              #- source: GHOST_HOSTNAME
+              #target: GHOST_HOSTNAME
+              #type: env
+              #- source: PLAUSIBLE_SCRIPT_URL
+              # target: PLAUSIBLE_SCRIPT_URL
+              #type: env
 
     mailpit:
         image: docker.io/axllent/mailpit:v1.34.1
@@ -132,8 +132,6 @@ volumes:
 secrets:
     DJANGO_SECRET_KEY:
         external: true
-    GHOST_INTERNAL_URL:
-        external: true
     PLAUSIBLE_SCRIPT_URL:
         external: true
     POSTGRES_DB:
@@ -149,6 +147,8 @@ secrets:
     GHOST_HOSTNAME:
         external: true
     GHOST_URL:
+        external: true
+    GHOST_INTERNAL_URL:
         external: true
     GHOST_DATABASE_CLIENT:
         external: true

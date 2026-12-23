@@ -45,10 +45,10 @@ services:
         depends_on:
             - plausible
             - nginx-exporter
-        secrets:
-            - source: CERT_DIR
-              target: CERT_DIR
-              type: env
+              #secrets:
+              # - source: CERT_DIR
+              #target: CERT_DIR
+              #type: env
 
     plausible:
         image: ghcr.io/plausible/community-edition:v3.2.2
