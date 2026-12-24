@@ -21,7 +21,7 @@
         "datatables.net-responsive-bs5": "4.1.1",
         "datatables.net-rowgroup-bs5": "2.1.1",
         "datatables.net-select-bs5": "4.1.1",
-        "ion-rangeslider": "2.6.1",
+        "ion-rangeslider": "2.6.2",
         "jquery": "3.8.0",
         "phylotree": "2.7.0",
         "postcss": "8.5.34",
