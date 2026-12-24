@@ -28,9 +28,9 @@ RESOLVER="$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf 2>/dev/null)"
 export RESOLVER="${RESOLVER:-127.0.0.11}"
 echo "[NGINX] Using DNS resolver: $RESOLVER"
 
-DJANGO_HOSTNAME="$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" DJANGO_HOSTNAME)"
-GHOST_HOSTNAME="$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" GHOST_HOSTNAME)"
-PLAUSIBLE_HOSTNAME="$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" PLAUSIBLE_HOSTNAME)"
+DJANGO_HOSTNAME=$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" DJANGO_HOSTNAME)
+GHOST_HOSTNAME=$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" GHOST_HOSTNAME)
+PLAUSIBLE_HOSTNAME=$(/usr/bin/podman secret inspect --showsecret --format "{{.SecretData}}" PLAUSIBLE_HOSTNAME)
 
 # Substitute variables into config
 envsubst '$DJANGO_HOSTNAME $GHOST_HOSTNAME $PLAUSIBLE_HOSTNAME $RESOLVER' \
