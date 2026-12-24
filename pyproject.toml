@@ -57,7 +57,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "django-debug-toolbar==9.0.0",
-    "djlint==1.54.8",
+    "djlint==1.54.9",
 ]
 
 test = [
